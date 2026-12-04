@@ -1,0 +1,37 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
+import { formatDateTime } from '../../features/admin-panel/format.ts';
+import { listAuditRecords } from '../../features/audit/audit-log.ts';
+
+export const prerender = false;
+
+const LIMIT = 200;
+const records = await listAuditRecords(env.DB, LIMIT);
+---
+
+<AdminLayout title="Audit log" current="audit">
+	{records.length === 0 ? <p>Nothing recorded yet.</p> : (
+		<table>
+			<caption>Latest {LIMIT} changes, newest first</caption>
+			<thead>
+				<tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr>
+			</thead>
+			<tbody>
+				{records.map((record) => (
+					<tr>
+						<td>{formatDateTime(record.createdAt)}</td>
+						<td>{record.actor}</td>
+						<td>{record.action}</td>
+						<td>
+							{record.entity === 'invitation' && record.entityId !== null
+								? <a href={`/admin/invitations/${record.entityId}`}>Invitation {record.entityId}</a>
+								: `${record.entity}${record.entityId === null ? '' : ` ${record.entityId}`}`}
+						</td>
+						<td class="mono">{record.details ? JSON.stringify(record.details) : '—'}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	)}
+</AdminLayout>

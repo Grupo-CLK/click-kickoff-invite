@@ -1,0 +1,34 @@
+export type FormOutcome<Done extends string> =
+	| { ok: true; done: Done }
+	| { ok: false; status: 400 | 404 | 409; message: string };
+
+export function textField(form: FormData, name: string): string {
+	const value = form.get(name);
+	return typeof value === 'string' ? value.trim() : '';
+}
+
+/** A whole number written only with digits, at least `min`; otherwise null. */
+export function wholeNumberField(form: FormData, name: string, min: number): number | null {
+	const value = textField(form, name);
+	if (!/^\d{1,6}$/.test(value)) return null;
+	const number = Number(value);
+	return number >= min ? number : null;
+}
+
+export function invalid(message: string): FormOutcome<never> {
+	return { ok: false, status: 400, message };
+}
+
+export function conflict(message: string): FormOutcome<never> {
+	return { ok: false, status: 409, message };
+}
+
+export function notFound(message: string): FormOutcome<never> {
+	return { ok: false, status: 404, message };
+}
+
+/** The verified admin email set by the middleware; refuses to act without it. */
+export function requireAdminEmail(locals: { adminEmail?: string }): string {
+	if (!locals.adminEmail) throw new Error('Admin identity missing: the admin middleware did not run');
+	return locals.adminEmail;
+}

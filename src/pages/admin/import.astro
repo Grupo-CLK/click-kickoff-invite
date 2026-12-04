@@ -1,0 +1,58 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
+import { requireAdminEmail } from '../../features/admin-panel/form-fields.ts';
+import { handleImportForm, type ImportOutcome } from '../../features/admin-panel/import-form.ts';
+
+export const prerender = false;
+
+let outcome: ImportOutcome | null = null;
+if (Astro.request.method === 'POST') {
+	outcome = await handleImportForm(env.DB, await Astro.request.formData(), requireAdminEmail(Astro.locals));
+	if (outcome.kind === 'invalid') Astro.response.status = 400;
+}
+
+const notice = outcome?.kind === 'imported'
+	? `Imported ${outcome.created.length} new guests; ${outcome.skippedExisting.length} were already on the list.`
+	: null;
+const error = outcome?.kind === 'invalid' ? outcome.message : null;
+---
+
+<AdminLayout title="Import guests" current="import" notice={notice} error={error}>
+	<p>
+		Upload the list from marketing as a CSV file. The first row must name a name column and an email
+		column (for example <code>Nombre</code> and <code>Correo</code>); other columns are ignored. Guests
+		already on the list, matched by email, are left as they are.
+	</p>
+
+	<form method="post" enctype="multipart/form-data" class="inline">
+		<label>Guest list (CSV, UTF-8, up to 1 MB)
+			<input type="file" name="file" accept=".csv,text/csv" required />
+		</label>
+		<button type="submit">Import</button>
+	</form>
+
+	{outcome?.kind === 'invalid' && outcome.errors.length > 0 && (
+		<table>
+			<caption>Rows to fix</caption>
+			<thead><tr><th scope="col">Line</th><th scope="col">Problem</th></tr></thead>
+			<tbody>
+				{outcome.errors.map((rowError) => (
+					<tr><td>{rowError.line}</td><td>{rowError.message}</td></tr>
+				))}
+			</tbody>
+		</table>
+	)}
+
+	{outcome?.kind === 'imported' && outcome.created.length > 0 && (
+		<table>
+			<caption>New guests</caption>
+			<thead><tr><th scope="col">Line</th><th scope="col">Name</th><th scope="col">Email</th></tr></thead>
+			<tbody>
+				{outcome.created.map((row) => (
+					<tr><td>{row.line}</td><td>{row.name}</td><td>{row.email}</td></tr>
+				))}
+			</tbody>
+		</table>
+	)}
+</AdminLayout>

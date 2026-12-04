@@ -1,0 +1,126 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../features/admin-panel/AdminLayout.astro';
+import { requireAdminEmail } from '../../../features/admin-panel/form-fields.ts';
+import { formatDateTime, STATUS_LABELS } from '../../../features/admin-panel/format.ts';
+import { handleInvitationForm, INVITATION_NOTICES, type InvitationIntent } from '../../../features/admin-panel/invitation-form.ts';
+import { getInvitationDetail, INVITATION_STATUSES, MAX_ENVELOPE_OPENS } from '../../../features/invitations/invitation-repository.ts';
+import { listSeatingTables } from '../../../features/seating/seating-repository.ts';
+
+export const prerender = false;
+
+const id = /^\d{1,9}$/.test(Astro.params.id ?? '') ? Number(Astro.params.id) : null;
+if (id === null) return new Response('Not found', { status: 404 });
+
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+	const outcome = await handleInvitationForm(env.DB, id, await Astro.request.formData(), requireAdminEmail(Astro.locals));
+	if (outcome.ok) return Astro.redirect(`/admin/invitations/${id}?done=${outcome.done}`, 303);
+	error = outcome.message;
+	Astro.response.status = outcome.status;
+}
+
+const [invitation, tables] = await Promise.all([getInvitationDetail(env.DB, id), listSeatingTables(env.DB)]);
+if (!invitation) return new Response('Not found', { status: 404 });
+
+const done = Astro.url.searchParams.get('done');
+const notice = done && done in INVITATION_NOTICES ? INVITATION_NOTICES[done as InvitationIntent] : null;
+const companions = invitation.attendees.filter((attendee) => attendee.role === 'companion').length;
+const guestLink = new URL(`/i/${invitation.token}`, Astro.url.origin).href;
+---
+
+<AdminLayout title={invitation.guestName} current="invitations" notice={notice} error={error}>
+	<p><a href="/admin">← All invitations</a></p>
+
+	<dl class="stats">
+		<div><dt>Status</dt><dd>{STATUS_LABELS[invitation.status]}</dd></div>
+		<div><dt>Party</dt><dd>{invitation.partySize}</dd></div>
+		<div><dt>Envelope opens</dt><dd>{invitation.openCount} of {MAX_ENVELOPE_OPENS}</dd></div>
+		<div><dt>Table</dt><dd>{invitation.seatingTableName ?? '—'}</dd></div>
+	</dl>
+
+	<p>{invitation.email} · Responded: {formatDateTime(invitation.respondedAt)}</p>
+	<p>Personalized link (the guest page comes in a later branch):<br /><span class="mono">{guestLink}</span></p>
+
+	<h2 id="status-heading">Status</h2>
+	<form method="post" class="inline" aria-labelledby="status-heading">
+		<input type="hidden" name="intent" value="status" />
+		<label>Status
+			<select name="status">
+				{INVITATION_STATUSES.map((status) => (
+					<option value={status} selected={status === invitation.status}>{STATUS_LABELS[status]}</option>
+				))}
+			</select>
+		</label>
+		<button type="submit">Save status</button>
+	</form>
+	<p class="muted">Declining frees the party's seats.</p>
+
+	<h2 id="companions-heading">Companions</h2>
+	<form method="post" class="inline" aria-labelledby="companions-heading">
+		<input type="hidden" name="intent" value="max_companions" />
+		<label>Maximum companions
+			<input type="number" name="max_companions" min={companions} step="1" required value={invitation.maxCompanions} />
+		</label>
+		<button type="submit">Save maximum</button>
+	</form>
+	<p class="muted">The guest has added {companions} so far.</p>
+
+	<h2 id="seating-heading">Seating</h2>
+	{tables.length === 0 ? (
+		<p>No tables yet. <a href="/admin/tables">Create tables</a> first.</p>
+	) : (
+		<form method="post" class="inline" aria-labelledby="seating-heading">
+			<input type="hidden" name="intent" value="seat" />
+			<label>Table
+				<select name="table_id">
+					{tables.map((table) => (
+						<option value={table.id} selected={table.id === invitation.seatingTableId}>
+							{table.name} — {table.seatsTaken} of {table.capacity} seats taken
+						</option>
+					))}
+				</select>
+			</label>
+			<button type="submit">Seat the whole party</button>
+		</form>
+	)}
+	{invitation.seatingTableId !== null && (
+		<form method="post" class="inline">
+			<input type="hidden" name="intent" value="unseat" />
+			<button type="submit">Remove from {invitation.seatingTableName}</button>
+		</form>
+	)}
+
+	<h2>Attendees</h2>
+	<table>
+		<caption>Host and companions</caption>
+		<thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Checked in</th></tr></thead>
+		<tbody>
+			{invitation.attendees.map((attendee) => (
+				<tr>
+					<th scope="row">{attendee.fullName}</th>
+					<td>{attendee.role === 'host' ? 'Host' : 'Companion'}</td>
+					<td>{attendee.email ?? '—'}</td>
+					<td>{formatDateTime(attendee.checkedInAt)}</td>
+				</tr>
+			))}
+		</tbody>
+	</table>
+
+	<h2 id="opens-heading">Envelope opens</h2>
+	{invitation.opens.length === 0 ? <p>The guest has not opened the envelope yet.</p> : (
+		<table>
+			<caption>Every time the envelope was opened, including before a reset</caption>
+			<thead><tr><th scope="col">When</th><th scope="col">Device</th></tr></thead>
+			<tbody>
+				{invitation.opens.map((open) => (
+					<tr><td>{formatDateTime(open.openedAt)}</td><td class="mono">{open.userAgent ?? '—'}</td></tr>
+				))}
+			</tbody>
+		</table>
+	)}
+	<form method="post" class="inline" aria-labelledby="opens-heading">
+		<input type="hidden" name="intent" value="reset_opens" />
+		<button type="submit" disabled={invitation.openCount === 0}>Give back the {MAX_ENVELOPE_OPENS} opens</button>
+	</form>
+</AdminLayout>

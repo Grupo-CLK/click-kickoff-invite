@@ -1,0 +1,59 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
+import { STATUS_LABELS } from '../../features/admin-panel/format.ts';
+import { INVITATION_STATUSES, MAX_ENVELOPE_OPENS, listInvitations } from '../../features/invitations/invitation-repository.ts';
+
+export const prerender = false;
+
+const invitations = await listInvitations(env.DB);
+const peopleAttending = invitations
+	.filter((invitation) => invitation.status === 'attending')
+	.reduce((total, invitation) => total + invitation.partySize, 0);
+const stats = [
+	{ label: 'Invitations', value: invitations.length },
+	...INVITATION_STATUSES.map((status) => ({
+		label: STATUS_LABELS[status],
+		value: invitations.filter((invitation) => invitation.status === status).length,
+	})),
+	{ label: 'People attending', value: peopleAttending },
+];
+---
+
+<AdminLayout title="Invitations" current="invitations">
+	<dl class="stats" aria-label="Summary">
+		{stats.map((stat) => (
+			<div><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+		))}
+	</dl>
+
+	{invitations.length === 0 ? (
+		<p>No invitations yet. <a href="/admin/import">Import the guest list</a>.</p>
+	) : (
+		<table>
+			<caption>All invitations, by guest name</caption>
+			<thead>
+				<tr>
+					<th scope="col">Guest</th>
+					<th scope="col">Email</th>
+					<th scope="col">Status</th>
+					<th scope="col">Party</th>
+					<th scope="col">Envelope opens</th>
+					<th scope="col">Table</th>
+				</tr>
+			</thead>
+			<tbody>
+				{invitations.map((invitation) => (
+					<tr>
+						<th scope="row"><a href={`/admin/invitations/${invitation.id}`}>{invitation.guestName}</a></th>
+						<td>{invitation.email}</td>
+						<td>{STATUS_LABELS[invitation.status]}</td>
+						<td>{invitation.partySize}</td>
+						<td>{invitation.openCount} of {MAX_ENVELOPE_OPENS}</td>
+						<td>{invitation.seatingTableName ?? '—'}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	)}
+</AdminLayout>

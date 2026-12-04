@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "commit": "ad7325f701d782f587bfe90779affa71a64b411c",
+  "architecture": "vertical-slices",
+  "skills": {
+    "cloudflare/d1": {
+      "id": "cloudflare/d1",
+      "name": "d1",
+      "description": "Choose D1 query, migration and consistency behavior for an existing Worker. Trigger: When changing D1 bindings, SQL queries, schema migrations or replicated reads.",
+      "path": "skills/cloudflare/d1",
+      "version": "1.0",
+      "scopes": [
+        "backend",
+        "frontend"
+      ],
+      "topics": [
+        "data-access"
+      ],
+      "technologies": [
+        "cloudflare"
+      ],
+      "triggers": [
+        "Choose D1 query, migration and consistency behavior for an existing Worker. Trigger: When changing D1 bindings, SQL queries, schema migrations or replicated reads."
+      ],
+      "files": [
+        {
+          "path": "skills/cloudflare/d1/SKILL.md",
+          "sha256": "46d9453b148a72f34d98fe8f149ae0541549c3bad257553e39b1af97562dd21b"
+        },
+        {
+          "path": "skills/shared/security/application-checks.md",
+          "sha256": "7e4f5a307899e9d1c6762b4ed7a65b67fb4541bb9c7a0c0b1cd86372d4f575ab"
+        },
+        {
+          "path": "skills/shared/security/baseline.md",
+          "sha256": "8036f1c586a4bbfc7edd0cd3fbc79b4c6bf0baca0c383fe357dec45531e65c58"
+        },
+        {
+          "path": "skills/shared/security/delivery-checks.md",
+          "sha256": "a491c23c0c07543731ac48c4ffdd863d69a251e2bb4b6a40af43dfa55a1569c7"
+        }
+      ]
+    },
+    "frontend/astro-7": {
+      "id": "frontend/astro-7",
+      "name": "astro-7",
+      "description": "Select rendering, hydration and data boundaries for Astro 7 sites. Trigger: When changing Astro routes, interactive islands, content collections, forms or adapter-backed features.",
+      "path": "skills/frontend/astro-7",
+      "version": "1.0",
+      "scopes": [
+        "frontend"
+      ],
+      "topics": [
+        "framework"
+      ],
+      "technologies": [
+        "frontend"
+      ],
+      "triggers": [
+        "Select rendering, hydration and data boundaries for Astro 7 sites. Trigger: When changing Astro routes, interactive islands, content collections, forms or adapter-backed features."
+      ],
+      "files": [
+        {
+          "path": "skills/frontend/astro-7/SKILL.md",
+          "sha256": "f98b314669db15f151829ce5890207fc7ee2ea30124dd79605c590d5845b6196"
+        },
+        {
+          "path": "skills/shared/security/application-checks.md",
+          "sha256": "7e4f5a307899e9d1c6762b4ed7a65b67fb4541bb9c7a0c0b1cd86372d4f575ab"
+        },
+        {
+          "path": "skills/shared/security/baseline.md",
+          "sha256": "8036f1c586a4bbfc7edd0cd3fbc79b4c6bf0baca0c383fe357dec45531e65c58"
+        },
+        {
+          "path": "skills/shared/security/delivery-checks.md",
+          "sha256": "a491c23c0c07543731ac48c4ffdd863d69a251e2bb4b6a40af43dfa55a1569c7"
+        }
+      ]
+    },
+    "shared/accessibility": {
+      "id": "shared/accessibility",
+      "name": "accessibility",
+      "description": "Trigger: accessibility, a11y, keyboard, focus, labels, UI feedback. Improve changed interfaces and report verification limits.",
+      "path": "skills/shared/accessibility",
+      "version": "1.0",
+      "scopes": [
+        "frontend",
+        "backend",
+        "app"
+      ],
+      "topics": [
+        "accessibility"
+      ],
+      "technologies": [
+        "any"
+      ],
+      "triggers": [
+        "accessibility, a11y, keyboard, focus, labels, UI feedback. Improve changed interfaces and report verification limits."
+      ],
+      "files": [
+        {
+          "path": "skills/shared/accessibility/SKILL.md",
+          "sha256": "f3605fd9a11bc1fc8fa424a77a553a46463ca21783b70a7b19faf905c98e3f4a"
+        },
+        {
+          "path": "skills/shared/security/application-checks.md",
+          "sha256": "7e4f5a307899e9d1c6762b4ed7a65b67fb4541bb9c7a0c0b1cd86372d4f575ab"
+        },
+        {
+          "path": "skills/shared/security/baseline.md",
+          "sha256": "8036f1c586a4bbfc7edd0cd3fbc79b4c6bf0baca0c383fe357dec45531e65c58"
+        },
+        {
+          "path": "skills/shared/security/delivery-checks.md",
+          "sha256": "a491c23c0c07543731ac48c4ffdd863d69a251e2bb4b6a40af43dfa55a1569c7"
+        }
+      ]
+    },
+    "shared/diagnosing-bugs": {
+      "id": "shared/diagnosing-bugs",
+      "name": "diagnosing-bugs",
+      "description": "Trigger: bug, regression, unexpected behavior, diagnosis. Reproduce, isolate and verify the smallest evidence-based correction.",
+      "path": "skills/shared/diagnosing-bugs",
+      "version": "1.0",
+      "scopes": [
+        "frontend",
+        "backend",
+        "app"
+      ],
+      "topics": [
+        "debugging"
+      ],
+      "technologies": [
+        "any"
+      ],
+      "triggers": [
+        "bug, regression, unexpected behavior, diagnosis. Reproduce, isolate and verify the smallest evidence-based correction."
+      ],
+      "files": [
+        {
+          "path": "skills/shared/diagnosing-bugs/SKILL.md",
+          "sha256": "3529a20acba6cc51b93d959739bf4d465a913728d49c7d86144ee6a3f961ef2d"
+        },
+        {
+          "path": "skills/shared/security/application-checks.md",
+          "sha256": "7e4f5a307899e9d1c6762b4ed7a65b67fb4541bb9c7a0c0b1cd86372d4f575ab"
+        },
+        {
+          "path": "skills/shared/security/baseline.md",
+          "sha256": "8036f1c586a4bbfc7edd0cd3fbc79b4c6bf0baca0c383fe357dec45531e65c58"
+        },
+        {
+          "path": "skills/shared/security/delivery-checks.md",
+          "sha256": "a491c23c0c07543731ac48c4ffdd863d69a251e2bb4b6a40af43dfa55a1569c7"
+        }
+      ]
+    }
+  },
+  "agents": [
+    "claude"
+  ],
+  "files": {
+    ".claude/skills/cloudflare-d1/SKILL.md": "74f3f395b18c5a7cce5ce07edd4339028b9476609a5ef7096f15445184f53c40",
+    ".claude/skills/frontend-astro-7/SKILL.md": "01400d067fc8fd32c90b6787bc3a86972c8cf827248a178d37ccad49d7fca668",
+    ".claude/skills/shared-accessibility/SKILL.md": "85de41a3552afbceaa7e832753aadc43d3752e33bd752f59907df7cc0adc6348",
+    ".claude/skills/shared-diagnosing-bugs/SKILL.md": "9492a2164d056dd87c74c6b1e739a67b4dcb00cc0e3714273aeab50c8c9ca896",
+    ".zesh-skills/content/skills/cloudflare/d1/SKILL.md": "f29e91793c2d42df6d379d1f9616506fd08123c93396b1cd25eeab06996a2a82",
+    ".zesh-skills/content/skills/frontend/astro-7/SKILL.md": "e85ebd2d06330366dec724b3cfb502107d3168dd6d800e0281d15da2536843bf",
+    ".zesh-skills/content/skills/shared/accessibility/SKILL.md": "b3d746ec000f9a870740f5af5bbc24f2d712517ba36a5e9926ccaf08b445385f",
+    ".zesh-skills/content/skills/shared/diagnosing-bugs/SKILL.md": "99e529a169b13626cb960ff171424b1b48e136a0bea7d46000f70bccd65a8e78",
+    ".zesh-skills/content/skills/shared/security/application-checks.md": "7e4f5a307899e9d1c6762b4ed7a65b67fb4541bb9c7a0c0b1cd86372d4f575ab",
+    ".zesh-skills/content/skills/shared/security/baseline.md": "8036f1c586a4bbfc7edd0cd3fbc79b4c6bf0baca0c383fe357dec45531e65c58",
+    ".zesh-skills/content/skills/shared/security/delivery-checks.md": "a491c23c0c07543731ac48c4ffdd863d69a251e2bb4b6a40af43dfa55a1569c7"
+  },
+  "blocks": {
+    "CLAUDE.md": "5c3d5a89b9bee4759f2b7cc45fa654c22d5e3fd82a6b9937ae642fa87d86ec46"
+  }
+}

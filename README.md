@@ -68,7 +68,7 @@ Code is organized by feature under `src/features/` (vertical slices); pages unde
 
 ## Admin panel
 
-`/admin` lists invitations, imports the marketing list (CSV with name and email columns, UTF-8, comma or semicolon; a file with any invalid row imports nothing; existing emails are skipped), manages tables and seating, resets envelope opens and shows the audit log.
+`/admin` lists invitations, imports the marketing list (CSV with name and email columns, UTF-8, comma or semicolon, up to 1,000 guests per file; a file with any invalid row imports nothing; existing emails are skipped), manages tables and seating, resets envelope opens and shows the audit log.
 
 Access control is Cloudflare Access plus validation of its JWT in `src/middleware.ts`:
 

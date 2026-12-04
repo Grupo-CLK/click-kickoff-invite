@@ -130,7 +130,8 @@ function decodeJson(value: string): Record<string, unknown> | null {
 }
 
 async function fetchKeySet(url: string): Promise<AccessKeySet> {
-	const response = await fetch(url, { headers: { accept: 'application/json' } });
+	// Bounded so an unresponsive certs endpoint denies admin requests promptly.
+	const response = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(5_000) });
 	if (!response.ok) throw new Error(`Access certs responded ${response.status}`);
 	return (await response.json()) as AccessKeySet;
 }

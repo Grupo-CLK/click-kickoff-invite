@@ -19,6 +19,13 @@ export const INVITATION_NOTICES: Record<InvitationIntent, string> = {
 
 const MISSING = 'Invitation not found.';
 
+/** One outcome per seating refusal; a new refusal reason fails type checking until it is mapped here. */
+const SEAT_FAILURES: Record<'not_found' | 'declined' | 'over_capacity', FormOutcome<never>> = {
+	not_found: notFound('Invitation or table not found.'),
+	declined: conflict('A declined invitation cannot be seated.'),
+	over_capacity: conflict('That table does not have enough free seats for the whole party.'),
+};
+
 export async function handleInvitationForm(
 	db: D1Database,
 	invitationId: number,
@@ -44,16 +51,12 @@ export async function handleInvitationForm(
 			const tableId = wholeNumberField(form, 'table_id', 1);
 			if (tableId === null) return invalid('Choose a table.');
 			const result = await assignInvitationToTable(db, invitationId, tableId, actor);
-			if (result.ok) return { ok: true, done: 'seat' };
-			switch (result.reason) {
-				case 'not_found': return notFound('Invitation or table not found.');
-				case 'declined': return conflict('A declined invitation cannot be seated.');
-				case 'over_capacity': return conflict('That table does not have enough free seats for the whole party.');
-			}
+			return result.ok ? { ok: true, done: 'seat' } : SEAT_FAILURES[result.reason];
 		}
 		case 'unseat': {
-			await unassignInvitation(db, invitationId, actor);
-			return { ok: true, done: 'unseat' };
+			if (await unassignInvitation(db, invitationId, actor)) return { ok: true, done: 'unseat' };
+			const exists = await db.prepare('SELECT 1 AS found FROM invitations WHERE id = ?').bind(invitationId).first();
+			return exists ? conflict('The party is not seated at any table.') : notFound(MISSING);
 		}
 		case 'reset_opens':
 			return (await resetEnvelopeOpens(db, invitationId, actor)) ? { ok: true, done: 'reset_opens' } : notFound(MISSING);

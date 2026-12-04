@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { handleImportForm } from '../src/features/admin-panel/import-form.ts';
+import { handleImportForm, MAX_IMPORT_ROWS } from '../src/features/admin-panel/import-form.ts';
 import { handleInvitationForm } from '../src/features/admin-panel/invitation-form.ts';
 import { handleTablesForm } from '../src/features/admin-panel/tables-form.ts';
 import { createSeatingTable } from '../src/features/seating/seating-repository.ts';
@@ -68,6 +68,15 @@ describe('admin forms', () => {
 			assert.equal((await invitationRow(id))?.seating_table_id, big);
 			assert.deepEqual(await handleInvitationForm(t.db, id, form({ intent: 'unseat' }), admin), { ok: true, done: 'unseat' });
 			assert.equal((await invitationRow(id))?.seating_table_id, null);
+		});
+
+		it('does not report a removal when the party was not seated or does not exist', async () => {
+			const id = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com' });
+
+			const notSeated = await handleInvitationForm(t.db, id, form({ intent: 'unseat' }), admin);
+			assert.equal(!notSeated.ok && notSeated.status, 409);
+			const missing = await handleInvitationForm(t.db, id + 100, form({ intent: 'unseat' }), admin);
+			assert.equal(!missing.ok && missing.status, 404);
 		});
 
 		it('resets the envelope opens', async () => {
@@ -142,6 +151,30 @@ describe('admin forms', () => {
 
 			assert.equal(outcome.kind, 'invalid');
 			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /UTF-8/);
+		});
+
+		it('rejects a list longer than the import limit, importing nothing', async () => {
+			const rows = Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => `Guest ${i},guest${i}@example.com`);
+
+			const outcome = await handleImportForm(t.db, form({ file: csvFile(['name,email', ...rows].join('\n')) }), admin);
+
+			assert.equal(outcome.kind, 'invalid');
+			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /split/);
+			const count = await t.db.prepare('SELECT COUNT(*) AS n FROM invitations').first<{ n: number }>();
+			assert.equal(count?.n, 0);
+		});
+
+		it('reports a failed database write as an import that saved nothing', async () => {
+			const statement = { bind: () => statement };
+			const failingDb = {
+				prepare: () => statement,
+				batch: async () => { throw new Error('D1_ERROR: simulated failure'); },
+			} as unknown as D1Database;
+
+			const outcome = await handleImportForm(failingDb, form({ file: csvFile('name,email\nAna,ana@example.com\n') }), admin);
+
+			assert.equal(outcome.kind, 'invalid');
+			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /nothing was saved/);
 		});
 
 		it('rejects a missing, empty or too large file', async () => {

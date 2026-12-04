@@ -2,6 +2,7 @@ import { importGuests } from '../guest-import/import-guests.ts';
 import { parseGuestCsv, type GuestRow, type RowError } from '../guest-import/parse-guest-csv.ts';
 
 export const MAX_IMPORT_BYTES = 1_000_000;
+export const MAX_IMPORT_ROWS = 1_000;
 
 export type ImportOutcome =
 	| { kind: 'imported'; created: GuestRow[]; skippedExisting: GuestRow[] }
@@ -28,9 +29,17 @@ export async function handleImportForm(db: D1Database, form: FormData, actor: st
 		return { kind: 'invalid', message: 'Nothing was imported. Fix these rows and upload the file again.', errors: parsed.errors };
 	}
 	if (parsed.rows.length === 0) return invalidFile('The file has no guests.');
+	if (parsed.rows.length > MAX_IMPORT_ROWS) {
+		return invalidFile(`The file has ${parsed.rows.length} guests; split it into files of up to ${MAX_IMPORT_ROWS} and upload them one by one.`);
+	}
 
-	const report = await importGuests(db, parsed.rows, actor);
-	return { kind: 'imported', ...report };
+	try {
+		const report = await importGuests(db, parsed.rows, actor);
+		return { kind: 'imported', ...report };
+	} catch (error) {
+		console.error('Guest import failed', error instanceof Error ? error.message : error);
+		return invalidFile('The import failed and nothing was saved. Try again; if it keeps failing, split the file into smaller ones.');
+	}
 }
 
 function invalidFile(message: string): ImportOutcome {

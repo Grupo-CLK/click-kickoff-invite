@@ -115,6 +115,29 @@ describe('Cloudflare Access JWT verification', () => {
 		assert.equal(server.calls.length, 2);
 	});
 
+	it('keeps trusting fetched keys through a refresh outage for at most 24 hours', async () => {
+		const key = await signingKey('k1');
+		let online = true;
+		let now = NOW;
+		const verify = createAccessJwtVerifier(
+			{ teamDomain: TEAM, audience: AUD },
+			{
+				fetchKeys: async () => {
+					if (!online) throw new Error('certs unreachable');
+					return { keys: [key.publicJwk] };
+				},
+				now: () => now,
+			},
+		);
+		await verify(await sign(key, validClaims()));
+		online = false;
+
+		now = NOW + 2 * 60 * 60;
+		assert.deepEqual(await verify(await sign(key, validClaims({ exp: now + 600 }))), { email: 'ana@clk.example' });
+		now = NOW + 25 * 60 * 60;
+		assert.equal(await verify(await sign(key, validClaims({ exp: now + 600 }))), null);
+	});
+
 	it('fails closed when the team keys cannot be fetched', async () => {
 		const key = await signingKey('k1');
 		const verify = createAccessJwtVerifier(

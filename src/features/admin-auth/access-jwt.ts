@@ -19,6 +19,7 @@ const TEAM_DOMAIN_PATTERN = /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/;
 const CLOCK_SKEW_SECONDS = 60;
 const KEYS_MAX_AGE_SECONDS = 60 * 60;
+const KEYS_HARD_MAX_AGE_SECONDS = 24 * 60 * 60;
 const MIN_REFRESH_INTERVAL_SECONDS = 60;
 const RS256 = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } as const;
 
@@ -71,6 +72,9 @@ export function createAccessJwtVerifier(config: AccessConfig, options: VerifierO
 			inflight ??= refresh().finally(() => { inflight = null; });
 			await inflight;
 		}
+		// Keys fetched long ago may have been revoked: past this age, an outage
+		// of the certs endpoint denies access instead of trusting them.
+		if (fetchedAt === null || now() - fetchedAt > KEYS_HARD_MAX_AGE_SECONDS) return null;
 		return keys.get(kid) ?? null;
 	}
 

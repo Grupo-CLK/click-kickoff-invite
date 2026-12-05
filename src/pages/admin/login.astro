@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { parseAdminAccounts } from '../../features/admin-auth/admin-accounts.ts';
 import { SESSION_COOKIE, SESSION_HOURS } from '../../features/admin-auth/admin-sessions.ts';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { handleLoginForm } from '../../features/admin-panel/login-form.ts';
+import { handleLoginForm, readLoginForm } from '../../features/admin-panel/login-form.ts';
 
 export const prerender = false;
 
@@ -17,7 +17,7 @@ function clientAddress(): string {
 
 let error: string | null = null;
 if (Astro.request.method === 'POST') {
-	const outcome = await handleLoginForm(env.DB, parseAdminAccounts(env.ADMINS), await Astro.request.formData(), clientAddress());
+	const outcome = await handleLoginForm(env.DB, parseAdminAccounts(env.ADMINS), await readLoginForm(Astro.request), clientAddress());
 	if (outcome.ok) {
 		Astro.cookies.set(SESSION_COOKIE, outcome.token, {
 			httpOnly: true,

@@ -3,10 +3,13 @@
 -- From here on, audit_log.actor holds the admin's username.
 
 -- One row per open session. Only the SHA-256 of the cookie token is stored,
--- so reading this table does not give anyone a working session.
+-- so reading this table does not give anyone a working session. The
+-- account's password hash at sign-in is kept so a new password ends the
+-- sessions opened with the old one.
 CREATE TABLE admin_sessions (
 	token_hash TEXT PRIMARY KEY,
 	username TEXT NOT NULL,
+	account_hash TEXT NOT NULL,
 	created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 	expires_at TEXT NOT NULL
 );

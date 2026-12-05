@@ -7,7 +7,7 @@ import { parseAdminAccounts } from '../src/features/admin-auth/admin-accounts.ts
 import { DEV_ADMIN_USER, gateAdminRequest, isAdminRequest, SIGN_IN_PATH } from '../src/features/admin-auth/admin-guard.ts';
 import { MAX_FAILED_SIGN_INS, sessionUser, signIn, signOut } from '../src/features/admin-auth/admin-sessions.ts';
 import { generatePassword, hashPassword, verifyPassword } from '../src/features/admin-auth/passwords.ts';
-import { handleLoginForm } from '../src/features/admin-panel/login-form.ts';
+import { handleLoginForm, readLoginForm } from '../src/features/admin-panel/login-form.ts';
 import { auditActions, clearTables, createTestDb, type TestDb } from './support/test-db.ts';
 
 const GENERATED_SHAPE = /^[a-hjkmnp-z02-9]{5}(-[a-hjkmnp-z02-9]{5}){3}$/;
@@ -143,6 +143,16 @@ describe('admin sessions', () => {
 		assert.equal(await sessionUser(t.db, accounts, result.token), null);
 	});
 
+	it('ends open sessions when the admin gets a new password', async () => {
+		const result = await signIn(t.db, accounts, { username: 'angel', password, clientAddress: address });
+		if (!result.ok) throw new Error('sign-in failed');
+
+		const rotated = parseAdminAccounts({ angel: await hashPassword(generatePassword()) });
+
+		assert.equal(await sessionUser(t.db, rotated, result.token), null);
+		assert.equal(await sessionUser(t.db, accounts, result.token), 'angel');
+	});
+
 	it('signs out: the session stops working and the sign-out is audited', async () => {
 		const result = await signIn(t.db, accounts, { username: 'angel', password, clientAddress: address });
 		if (!result.ok) throw new Error('sign-in failed');
@@ -176,6 +186,18 @@ describe('admin sessions', () => {
 		});
 		const success = await handleLoginForm(t.db, accounts, form('angel', password), '198.51.100.2');
 		assert.equal(success.ok, true);
+	});
+
+	it('answers a sign-in body that is not a form with 400, not an error', async () => {
+		const request = new Request('https://example.com/admin/login', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ username: 'angel', password }),
+		});
+
+		assert.deepEqual(await handleLoginForm(t.db, accounts, await readLoginForm(request), address), {
+			ok: false, status: 400, message: 'Enter your username and password.',
+		});
 	});
 });
 

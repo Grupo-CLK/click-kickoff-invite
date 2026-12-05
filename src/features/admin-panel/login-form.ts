@@ -6,6 +6,18 @@ export type LoginOutcome =
 	| { ok: true; token: string }
 	| { ok: false; status: 400 | 401 | 429 | 503; message: string };
 
+/**
+ * The posted form, or an empty one when the body is not a form. The sign-in
+ * page is public, so a malformed request gets the 400 of an empty form, not a 500.
+ */
+export async function readLoginForm(request: Request): Promise<FormData> {
+	try {
+		return await request.formData();
+	} catch {
+		return new FormData();
+	}
+}
+
 export async function handleLoginForm(
 	db: D1Database,
 	accounts: AdminAccounts,

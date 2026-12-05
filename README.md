@@ -75,7 +75,7 @@ Code is organized by feature under `src/features/` (vertical slices); pages unde
 Admins sign in at `/admin/login` with a username and password; nothing is configured in the Cloudflare dashboard.
 
 1. Run `npm run admin:password -- <username>` (lowercase letters, digits, `.`, `_` or `-`). It prints a new password once, and the line to add under `ADMINS` in `vars` in `wrangler.jsonc`. Give the password to that person privately.
-2. Merge to `main`; the deploy picks it up. To remove an admin, delete their line: their open sessions stop working at once.
+2. Merge to `main`; the deploy picks it up. To remove an admin, delete their line; to change a password, replace the line. Either way their open sessions stop working at once.
 
 - Only password hashes are in the repository. Because the repository is public, passwords are generated (100 random bits each) and never chosen by people; sign-in refuses any password not in the generated shape.
 - A session lasts 12 hours in an HttpOnly, Secure cookie; D1 stores only a hash of its token. Five failed sign-ins from one address within 15 minutes block that address until the window passes.

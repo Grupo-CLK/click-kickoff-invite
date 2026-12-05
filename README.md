@@ -50,6 +50,7 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
   - Create: `npx wrangler d1 migrations create DB <name>`
   - Apply locally: `npx wrangler d1 migrations apply DB --local`
   - Apply remotely: `npx wrangler d1 migrations apply DB --remote`
+  - The Worker also applies pending migrations by itself on the first `/admin` request after a deploy (`src/features/schema/`), recording them in the same `d1_migrations` table as Wrangler, so a deploy from `main` needs no remote apply step. Each migration runs as one atomic batch. Never edit an applied migration; add a new one. Triggers are not supported by this runner.
 - `GET /api/health` runs `SELECT 1` against D1 to check the binding.
 - After changing `wrangler.jsonc`, run `npm run cf-typegen` to refresh binding types.
 - The D1 database has no `database_id` yet; Wrangler provisions it on the first `npm run deploy`, or create it with `npx wrangler d1 create click-kickoff-invite-db` and add the id to `wrangler.jsonc`.
@@ -80,5 +81,5 @@ Every admin page must set `export const prerender = false`; a prerendered admin 
 
 ## Tests
 
-- `npm test` runs `node --test` (Node 24 strips TypeScript types) against an in-memory local D1 from Wrangler's `getPlatformProxy`, with every migration applied. No extra test dependencies.
+- `npm test` runs `node --test` (Node 24 strips TypeScript types) against an in-memory local D1 from Wrangler's `getPlatformProxy`, with every migration applied by the Worker's own runner. No extra test dependencies.
 - Type checking needs the generated types first: `npx astro sync && npm run cf-typegen`, then `npx -p typescript tsc --noEmit`.

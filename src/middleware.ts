@@ -1,6 +1,8 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
 import { authorizeAdminRequest, isAdminRequest } from './features/admin-auth/admin-guard.ts';
+import { ensureSchema } from './features/schema/apply-migrations.ts';
+import { MIGRATIONS } from './features/schema/bundled-migrations.ts';
 
 const ADMIN_RESPONSE_HEADERS: Record<string, string> = {
 	'Cache-Control': 'no-store',
@@ -18,6 +20,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	if (context.isPrerendered) {
 		throw new Error(`Admin route ${context.routePattern} must set \`export const prerender = false\``);
 	}
+
+	// Creates the tables on the first admin request after a deploy, so no
+	// remote `wrangler d1 migrations apply` step is needed.
+	await ensureSchema(env.DB, MIGRATIONS);
 
 	const identity = await authorizeAdminRequest(
 		context.request,

@@ -53,3 +53,32 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
 - `GET /api/health` runs `SELECT 1` against D1 to check the binding.
 - After changing `wrangler.jsonc`, run `npm run cf-typegen` to refresh binding types.
 - The D1 database has no `database_id` yet; Wrangler provisions it on the first `npm run deploy`, or create it with `npx wrangler d1 create click-kickoff-invite-db` and add the id to `wrangler.jsonc`.
+
+## Data model
+
+`migrations/0001_initial_schema.sql` defines:
+
+- `invitations`: one per guest from the marketing list. It is the party: the secret token of the personalized link, the RSVP status (`pending`, `attending`, `declined`, `standby`), the maximum of companions, the envelope opens used (limit `MAX_ENVELOPE_OPENS` = 3 in code) and the assigned table.
+- `attendees`: the host and each companion, with the secret value of their QR code and their check-in time.
+- `seating_tables`: tables and their seats. A table is assigned to a whole invitation, so a party is never split, and never above the table's seats. A declined invitation gives its seats back.
+- `link_opens`: every envelope open, kept as history even after an admin resets the counter.
+- `audit_log`: who changed what and when. Every admin change writes its row in the same D1 batch as the change.
+
+Code is organized by feature under `src/features/` (vertical slices); pages under `src/pages/` only wire requests to them.
+
+## Admin panel
+
+`/admin` lists invitations, imports the marketing list (CSV with name and email columns, UTF-8, comma or semicolon, up to 1,000 guests per file; a file with any invalid row imports nothing; existing emails are skipped), manages tables and seating, resets envelope opens and shows the audit log.
+
+Access control is Cloudflare Access plus validation of its JWT in `src/middleware.ts`:
+
+1. In Cloudflare Zero Trust, create an Access application for the Worker's `/admin` path with a policy listing the admins' emails.
+2. Put the team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag in `vars` in `wrangler.jsonc` (`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`). They are identifiers, not secrets.
+3. While either value is empty or invalid, `/admin` answers 403 everywhere except under `astro dev`, where it opens as `dev@localhost`.
+
+Every admin page must set `export const prerender = false`; a prerendered admin route fails the build.
+
+## Tests
+
+- `npm test` runs `node --test` (Node 24 strips TypeScript types) against an in-memory local D1 from Wrangler's `getPlatformProxy`, with every migration applied. No extra test dependencies.
+- Type checking needs the generated types first: `npx astro sync && npm run cf-typegen`, then `npx -p typescript tsc --noEmit`.

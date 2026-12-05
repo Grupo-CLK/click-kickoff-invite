@@ -1,0 +1,108 @@
+---
+interface Props {
+	title: string;
+	current: 'invitations' | 'import' | 'tables' | 'audit';
+	notice?: string | null;
+	error?: string | null;
+}
+
+const { title, current, notice = null, error = null } = Astro.props;
+const links = [
+	{ key: 'invitations', href: '/admin', label: 'Invitations' },
+	{ key: 'import', href: '/admin/import', label: 'Import guests' },
+	{ key: 'tables', href: '/admin/tables', label: 'Tables' },
+	{ key: 'audit', href: '/admin/audit', label: 'Audit log' },
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{title} · Kickoff admin</title>
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<header class="site-header">
+			<p class="brand">Kickoff admin</p>
+			<nav aria-label="Admin sections">
+				<ul>
+					{links.map((link) => (
+						<li><a href={link.href} aria-current={link.key === current ? 'page' : undefined}>{link.label}</a></li>
+					))}
+				</ul>
+			</nav>
+			<p class="who">Signed in as {Astro.locals.adminEmail}</p>
+		</header>
+		<main id="main">
+			<h1>{title}</h1>
+			{notice && <p class="notice" role="status">{notice}</p>}
+			{error && <p class="error" role="alert">{error}</p>}
+			<slot />
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		color-scheme: light dark;
+		--fg: #1b1b1f;
+		--bg: #ffffff;
+		--muted: #5c5f66;
+		--line: #d5d7dc;
+		--accent: #1f4fd1;
+		--ok-bg: #e6f4ea;
+		--ok-fg: #14532d;
+		--err-bg: #fdecec;
+		--err-fg: #8a1c1c;
+		font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+		line-height: 1.5;
+		color: var(--fg);
+		background: var(--bg);
+	}
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--fg: #ececf1;
+			--bg: #141418;
+			--muted: #a6a9b3;
+			--line: #3a3c44;
+			--accent: #8fb0ff;
+			--ok-bg: #12301d;
+			--ok-fg: #b9f0c9;
+			--err-bg: #3a1515;
+			--err-fg: #ffc9c9;
+		}
+	}
+	body { margin: 0; }
+	a { color: var(--accent); }
+	:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+	.skip-link { position: absolute; left: -9999px; }
+	.skip-link:focus { left: 1rem; top: 1rem; background: var(--bg); padding: 0.5rem; }
+	.site-header { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--line); }
+	.brand { font-weight: 700; margin: 0; }
+	.site-header ul { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+	.site-header [aria-current='page'] { font-weight: 700; text-decoration-thickness: 3px; }
+	.who { margin: 0 0 0 auto; color: var(--muted); font-size: 0.875rem; }
+	main { padding: 1rem 1.5rem 3rem; max-width: 72rem; }
+	h1 { margin-top: 0.5rem; }
+	h2 { margin-top: 2rem; font-size: 1.25rem; }
+	table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; }
+	caption { text-align: left; font-weight: 600; padding-bottom: 0.25rem; }
+	th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+	thead th { color: var(--muted); font-size: 0.875rem; }
+	.notice, .error { padding: 0.6rem 0.8rem; border-radius: 6px; }
+	.notice { background: var(--ok-bg); color: var(--ok-fg); }
+	.error { background: var(--err-bg); color: var(--err-fg); }
+	.stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 0 0 1rem; }
+	.stats div { min-width: 7rem; }
+	.stats dt { color: var(--muted); font-size: 0.875rem; }
+	.stats dd { margin: 0; font-size: 1.5rem; font-weight: 700; }
+	form.inline { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin: 0.5rem 0 1rem; }
+	label { display: grid; gap: 0.2rem; font-size: 0.875rem; }
+	input, select, button { font: inherit; padding: 0.35rem 0.6rem; }
+	button { cursor: pointer; }
+	.muted { color: var(--muted); }
+	.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; word-break: break-all; }
+</style>

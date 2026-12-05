@@ -15,6 +15,13 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Cloudflare Access application protecting /admin. Both values are public
+	// identifiers, not secrets. While empty, /admin answers 403 everywhere
+	// except under `astro dev`.
+	"vars": {
+		"CF_ACCESS_TEAM_DOMAIN": "",
+		"CF_ACCESS_AUD": ""
+	},
 	"observability": {
 		"enabled": true
 	}

@@ -1,0 +1,69 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
+import { requireAdminEmail } from '../../features/admin-panel/form-fields.ts';
+import { handleTablesForm, TABLES_NOTICES, type TablesIntent } from '../../features/admin-panel/tables-form.ts';
+import { listInvitations } from '../../features/invitations/invitation-repository.ts';
+import { listSeatingTables } from '../../features/seating/seating-repository.ts';
+
+export const prerender = false;
+
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+	const outcome = await handleTablesForm(env.DB, await Astro.request.formData(), requireAdminEmail(Astro.locals));
+	if (outcome.ok) return Astro.redirect(`/admin/tables?done=${outcome.done}`, 303);
+	error = outcome.message;
+	Astro.response.status = outcome.status;
+}
+
+const [tables, invitations] = await Promise.all([listSeatingTables(env.DB), listInvitations(env.DB)]);
+const done = Astro.url.searchParams.get('done');
+const notice = done && done in TABLES_NOTICES ? TABLES_NOTICES[done as TablesIntent] : null;
+const totalSeats = tables.reduce((total, table) => total + table.capacity, 0);
+const seatsTaken = tables.reduce((total, table) => total + table.seatsTaken, 0);
+---
+
+<AdminLayout title="Tables" current="tables" notice={notice} error={error}>
+	<dl class="stats">
+		<div><dt>Tables</dt><dd>{tables.length}</dd></div>
+		<div><dt>Seats</dt><dd>{totalSeats}</dd></div>
+		<div><dt>Seats taken</dt><dd>{seatsTaken}</dd></div>
+	</dl>
+
+	<h2 id="create-heading">New table</h2>
+	<form method="post" class="inline" aria-labelledby="create-heading">
+		<input type="hidden" name="intent" value="create" />
+		<label>Name <input name="name" required maxlength="80" /></label>
+		<label>Seats <input type="number" name="capacity" min="1" step="1" required /></label>
+		<button type="submit">Create table</button>
+	</form>
+
+	{tables.length === 0 ? <p>No tables yet.</p> : tables.map((table) => {
+		const parties = invitations.filter((invitation) => invitation.seatingTableId === table.id);
+		return (
+			<section aria-labelledby={`table-${table.id}`}>
+				<h2 id={`table-${table.id}`}>{table.name} <span class="muted">— {table.seatsTaken} of {table.capacity} seats taken</span></h2>
+				{parties.length === 0 ? <p class="muted">Nobody seated yet.</p> : (
+					<ul>
+						{parties.map((party) => (
+							<li><a href={`/admin/invitations/${party.id}`}>{party.guestName}</a> ({party.partySize})</li>
+						))}
+					</ul>
+				)}
+				<form method="post" class="inline">
+					<input type="hidden" name="intent" value="capacity" />
+					<input type="hidden" name="table_id" value={table.id} />
+					<label>Seats at {table.name}
+						<input type="number" name="capacity" min={Math.max(1, table.seatsTaken)} step="1" required value={table.capacity} />
+					</label>
+					<button type="submit">Save seats</button>
+				</form>
+				<form method="post" class="inline">
+					<input type="hidden" name="intent" value="delete" />
+					<input type="hidden" name="table_id" value={table.id} />
+					<button type="submit" disabled={table.parties > 0}>Delete {table.name}</button>
+				</form>
+			</section>
+		);
+	})}
+</AdminLayout>

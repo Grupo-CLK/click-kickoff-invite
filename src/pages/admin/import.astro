@@ -1,14 +1,14 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { requireAdminEmail } from '../../features/admin-panel/form-fields.ts';
+import { requireAdminUser } from '../../features/admin-panel/form-fields.ts';
 import { handleImportForm, type ImportOutcome } from '../../features/admin-panel/import-form.ts';
 
 export const prerender = false;
 
 let outcome: ImportOutcome | null = null;
 if (Astro.request.method === 'POST') {
-	outcome = await handleImportForm(env.DB, await Astro.request.formData(), requireAdminEmail(Astro.locals));
+	outcome = await handleImportForm(env.DB, await Astro.request.formData(), requireAdminUser(Astro.locals));
 	if (outcome.kind === 'invalid') Astro.response.status = 400;
 }
 

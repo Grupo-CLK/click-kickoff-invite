@@ -13,7 +13,8 @@
     "generate-types": "wrangler types --strict-vars=false",
     "deploy": "astro build && wrangler deploy",
     "cf-typegen": "wrangler types --strict-vars=false",
-    "test": "node --test \"tests/**/*.test.ts\""
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "admin:password": "node scripts/admin-password.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",

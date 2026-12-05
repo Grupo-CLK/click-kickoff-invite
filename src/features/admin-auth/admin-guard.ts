@@ -1,19 +1,7 @@
-import {
-	createAccessJwtVerifier,
-	isValidAccessConfig,
-	type AccessConfig,
-	type AccessIdentity,
-	type AccessJwtVerifier,
-} from './access-jwt.ts';
+export const SIGN_IN_PATH = '/admin/login';
 
-export const DEV_ADMIN_EMAIL = 'dev@localhost';
-export const ACCESS_ASSERTION_HEADER = 'Cf-Access-Jwt-Assertion';
-
-type GuardOptions = {
-	/** True only under `astro dev`: lets the panel open locally without Access. */
-	allowDevIdentity: boolean;
-	verify?: AccessJwtVerifier;
-};
+/** Identity of the panel under `astro dev` when no admin account is configured. */
+export const DEV_ADMIN_USER = 'dev';
 
 /**
  * Whether a request targets the admin panel. Checks both the matched route
@@ -31,34 +19,25 @@ export function isAdminRequest(pathname: string, routePattern: string): boolean 
 	return candidates.some((path) => path === '/admin' || path.startsWith('/admin/'));
 }
 
+export type AdminGate = { kind: 'allow'; user: string | null } | { kind: 'sign_in' } | { kind: 'forbidden' };
+
+type GateInput = {
+	routePattern: string;
+	method: string;
+	/** True only under `astro dev` with no admin account configured. */
+	devBypass: boolean;
+	resolveUser: () => Promise<string | null>;
+};
+
 /**
- * Identity of the admin making the request, or null to deny it. Without a
- * valid Access configuration it fails closed, except for the local
- * development identity when the configuration is empty under `astro dev`.
+ * Decides an admin request. The sign-in page is always open, without an
+ * identity; everything else needs a signed-in admin. A signed-out page visit
+ * is sent to the sign-in page and any other signed-out request is refused.
  */
-export async function authorizeAdminRequest(
-	request: Request,
-	config: AccessConfig,
-	options: GuardOptions,
-): Promise<AccessIdentity | null> {
-	if (!isValidAccessConfig(config)) {
-		const unconfigured = config.teamDomain === '' && config.audience === '';
-		return options.allowDevIdentity && unconfigured ? { email: DEV_ADMIN_EMAIL } : null;
-	}
-	const token = request.headers.get(ACCESS_ASSERTION_HEADER);
-	if (!token) return null;
-	return (options.verify ?? verifierFor(config))(token);
-}
-
-const verifiers = new Map<string, AccessJwtVerifier>();
-
-/** One verifier per configuration, so fetched keys are reused across requests. */
-function verifierFor(config: AccessConfig): AccessJwtVerifier {
-	const cacheKey = `${config.teamDomain} ${config.audience}`;
-	let verifier = verifiers.get(cacheKey);
-	if (!verifier) {
-		verifier = createAccessJwtVerifier(config);
-		verifiers.set(cacheKey, verifier);
-	}
-	return verifier;
+export async function gateAdminRequest(input: GateInput): Promise<AdminGate> {
+	if (input.routePattern === SIGN_IN_PATH) return { kind: 'allow', user: null };
+	if (input.devBypass) return { kind: 'allow', user: DEV_ADMIN_USER };
+	const user = await input.resolveUser();
+	if (user) return { kind: 'allow', user };
+	return input.method === 'GET' || input.method === 'HEAD' ? { kind: 'sign_in' } : { kind: 'forbidden' };
 }

@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { requireAdminEmail } from '../../features/admin-panel/form-fields.ts';
+import { requireAdminUser } from '../../features/admin-panel/form-fields.ts';
 import { handleTablesForm, TABLES_NOTICES, type TablesIntent } from '../../features/admin-panel/tables-form.ts';
 import { listInvitations } from '../../features/invitations/invitation-repository.ts';
 import { listSeatingTables } from '../../features/seating/seating-repository.ts';
@@ -10,7 +10,7 @@ export const prerender = false;
 
 let error: string | null = null;
 if (Astro.request.method === 'POST') {
-	const outcome = await handleTablesForm(env.DB, await Astro.request.formData(), requireAdminEmail(Astro.locals));
+	const outcome = await handleTablesForm(env.DB, await Astro.request.formData(), requireAdminUser(Astro.locals));
 	if (outcome.ok) return Astro.redirect(`/admin/tables?done=${outcome.done}`, 303);
 	error = outcome.message;
 	Astro.response.status = outcome.status;

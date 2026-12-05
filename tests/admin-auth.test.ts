@@ -1,156 +1,187 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { createAccessJwtVerifier, type AccessKeySet } from '../src/features/admin-auth/access-jwt.ts';
-import { authorizeAdminRequest, isAdminRequest } from '../src/features/admin-auth/admin-guard.ts';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { parseAdminAccounts } from '../src/features/admin-auth/admin-accounts.ts';
+import { DEV_ADMIN_USER, gateAdminRequest, isAdminRequest, SIGN_IN_PATH } from '../src/features/admin-auth/admin-guard.ts';
+import { MAX_FAILED_SIGN_INS, sessionUser, signIn, signOut } from '../src/features/admin-auth/admin-sessions.ts';
+import { generatePassword, hashPassword, verifyPassword } from '../src/features/admin-auth/passwords.ts';
+import { handleLoginForm } from '../src/features/admin-panel/login-form.ts';
+import { auditActions, clearTables, createTestDb, type TestDb } from './support/test-db.ts';
 
-const TEAM = 'https://click-team.cloudflareaccess.com';
-const AUD = 'aud-tag-123';
-const NOW = 1_800_000_000;
+const GENERATED_SHAPE = /^[a-hjkmnp-z02-9]{5}(-[a-hjkmnp-z02-9]{5}){3}$/;
 
-type SigningKey = { kid: string; privateKey: CryptoKey; publicJwk: JsonWebKey };
+describe('admin passwords', () => {
+	it('generates a different password of the documented shape each time, and verifies it against its hash', async () => {
+		const password = generatePassword();
+		const hash = await hashPassword(password);
 
-async function signingKey(kid: string): Promise<SigningKey> {
-	const pair = (await crypto.subtle.generateKey(
-		{ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-		true,
-		['sign', 'verify'],
-	)) as CryptoKeyPair;
-	const publicJwk = (await crypto.subtle.exportKey('jwk', pair.publicKey)) as JsonWebKey;
-	return { kid, privateKey: pair.privateKey, publicJwk: { ...publicJwk, kid, alg: 'RS256', use: 'sig' } as JsonWebKey };
-}
-
-function base64url(value: string | Uint8Array): string {
-	const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
-	return Buffer.from(bytes).toString('base64url');
-}
-
-async function sign(key: SigningKey, claims: Record<string, unknown>, header: Record<string, unknown> = {}): Promise<string> {
-	const head = base64url(JSON.stringify({ alg: 'RS256', kid: key.kid, typ: 'JWT', ...header }));
-	const body = base64url(JSON.stringify(claims));
-	const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key.privateKey, new TextEncoder().encode(`${head}.${body}`));
-	return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
-}
-
-function validClaims(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-	return { aud: [AUD], email: 'ana@clk.example', iss: TEAM, iat: NOW - 10, nbf: NOW - 10, exp: NOW + 600, type: 'app', ...overrides };
-}
-
-function keyServer(...keySets: SigningKey[][]) {
-	const calls: string[] = [];
-	let index = 0;
-	const fetchKeys = async (url: string): Promise<AccessKeySet> => {
-		calls.push(url);
-		const keys = keySets[Math.min(index, keySets.length - 1)] ?? [];
-		index++;
-		return { keys: keys.map((k) => k.publicJwk) };
-	};
-	return { calls, fetchKeys };
-}
-
-describe('Cloudflare Access JWT verification', () => {
-	it('accepts a token signed by the team key for this application and returns the email', async () => {
-		const key = await signingKey('k1');
-		const server = keyServer([key]);
-		const verify = createAccessJwtVerifier({ teamDomain: TEAM, audience: AUD }, { fetchKeys: server.fetchKeys, now: () => NOW });
-
-		assert.deepEqual(await verify(await sign(key, validClaims())), { email: 'ana@clk.example' });
-		assert.deepEqual(await verify(await sign(key, validClaims({ aud: AUD }))), { email: 'ana@clk.example' });
-		assert.deepEqual(server.calls, [`${TEAM}/cdn-cgi/access/certs`]);
+		assert.match(password, GENERATED_SHAPE);
+		assert.notEqual(generatePassword(), password);
+		assert.match(hash, /^sha256\$[A-Za-z0-9_-]{22}\$[A-Za-z0-9_-]{43}$/);
+		assert.equal(hash.includes(password), false);
+		assert.equal(await verifyPassword(password, hash), true);
+		assert.equal(await verifyPassword(`  ${password.toUpperCase()} `, hash), true);
+		assert.equal(await verifyPassword(generatePassword(), hash), false);
 	});
 
-	it('rejects tokens for another application, another issuer, or without an email', async () => {
-		const key = await signingKey('k1');
-		const verify = createAccessJwtVerifier({ teamDomain: TEAM, audience: AUD }, { fetchKeys: keyServer([key]).fetchKeys, now: () => NOW });
+	it('salts each hash, so the same password never hashes the same twice', async () => {
+		const password = generatePassword();
 
-		assert.equal(await verify(await sign(key, validClaims({ aud: ['other-app'] }))), null);
-		assert.equal(await verify(await sign(key, validClaims({ iss: 'https://evil.cloudflareaccess.com' }))), null);
-		assert.equal(await verify(await sign(key, validClaims({ email: undefined }))), null);
+		assert.notEqual(await hashPassword(password), await hashPassword(password));
 	});
 
-	it('rejects expired and not-yet-valid tokens beyond a one-minute clock skew', async () => {
-		const key = await signingKey('k1');
-		const verify = createAccessJwtVerifier({ teamDomain: TEAM, audience: AUD }, { fetchKeys: keyServer([key]).fetchKeys, now: () => NOW });
+	it('refuses a password that was not generated, even when a hash for it was configured by hand', async () => {
+		const weak = '12345';
 
-		assert.equal(await verify(await sign(key, validClaims({ exp: NOW - 61 }))), null);
-		assert.equal(await verify(await sign(key, validClaims({ nbf: NOW + 61 }))), null);
-		assert.equal(await verify(await sign(key, validClaims({ exp: undefined }))), null);
-		assert.deepEqual(await verify(await sign(key, validClaims({ exp: NOW - 30 }))), { email: 'ana@clk.example' });
+		assert.equal(await verifyPassword(weak, await hashPassword(weak)), false);
 	});
 
-	it('rejects a tampered payload, a foreign signing key and non-RS256 headers', async () => {
-		const key = await signingKey('k1');
-		const foreign = await signingKey('k1');
-		const verify = createAccessJwtVerifier({ teamDomain: TEAM, audience: AUD }, { fetchKeys: keyServer([key]).fetchKeys, now: () => NOW });
-		const [head, , signature] = (await sign(key, validClaims())).split('.');
-		const forgedBody = base64url(JSON.stringify(validClaims({ email: 'intruder@example.com' })));
+	it('refuses everything against a malformed stored hash', async () => {
+		const password = generatePassword();
 
-		assert.equal(await verify(`${head}.${forgedBody}.${signature}`), null);
-		assert.equal(await verify(await sign(foreign, validClaims())), null);
-		assert.equal(await verify(await sign(key, validClaims(), { alg: 'HS256' })), null);
-		assert.equal(await verify(`${base64url(JSON.stringify({ alg: 'none', kid: 'k1' }))}.${forgedBody}.`), null);
+		assert.equal(await verifyPassword(password, 'not-a-hash'), false);
+		assert.equal(await verifyPassword(password, ''), false);
+	});
+});
+
+describe('admin accounts', () => {
+	it('reads the ADMINS var as an object or as JSON text', async () => {
+		const hash = await hashPassword(generatePassword());
+
+		assert.deepEqual([...parseAdminAccounts({ angel: hash })], [['angel', hash]]);
+		assert.deepEqual([...parseAdminAccounts(JSON.stringify({ angel: hash }))], [['angel', hash]]);
 	});
 
-	it('rejects malformed tokens', async () => {
-		const key = await signingKey('k1');
-		const verify = createAccessJwtVerifier({ teamDomain: TEAM, audience: AUD }, { fetchKeys: keyServer([key]).fetchKeys, now: () => NOW });
+	it('skips entries with an invalid username or hash, and reads anything else as no accounts', async () => {
+		const hash = await hashPassword(generatePassword());
 
-		for (const token of ['', 'abc', 'a.b', 'a.b.c.d', '!!.@@.##']) {
-			assert.equal(await verify(token), null, token);
+		assert.deepEqual([...parseAdminAccounts({ angel: hash, 'Bad Name': hash, beto: 'plain-password', carla: 7 })], [['angel', hash]]);
+		assert.equal(parseAdminAccounts(undefined).size, 0);
+		assert.equal(parseAdminAccounts('').size, 0);
+		assert.equal(parseAdminAccounts('{not json').size, 0);
+		assert.equal(parseAdminAccounts([hash]).size, 0);
+	});
+});
+
+describe('admin sessions', () => {
+	let t: TestDb;
+	let password: string;
+	let accounts: ReadonlyMap<string, string>;
+	const address = '203.0.113.7';
+
+	before(async () => {
+		t = await createTestDb();
+		password = generatePassword();
+		accounts = parseAdminAccounts({ angel: await hashPassword(password) });
+	});
+	after(async () => { await t.dispose(); });
+	beforeEach(async () => { await clearTables(t.db); });
+
+	async function failedAttempts(): Promise<number> {
+		return (await t.db.prepare('SELECT COUNT(*) AS n FROM admin_sign_in_attempts WHERE succeeded = 0').first<number>('n')) ?? 0;
+	}
+
+	it('signs in with the right password, opens a session for the username and audits it', async () => {
+		const result = await signIn(t.db, accounts, { username: ' Angel ', password, clientAddress: address });
+
+		assert.equal(result.ok, true);
+		if (!result.ok) return;
+		assert.equal(await sessionUser(t.db, accounts, result.token), 'angel');
+		assert.deepEqual(await auditActions(t.db), ['admin.signed_in']);
+		const actor = await t.db.prepare('SELECT actor FROM audit_log').first<string>('actor');
+		assert.equal(actor, 'angel');
+		const stored = await t.db.prepare('SELECT token_hash FROM admin_sessions').first<string>('token_hash');
+		assert.notEqual(stored, result.token);
+	});
+
+	it('refuses a wrong password or an unknown username without opening a session', async () => {
+		const wrong = await signIn(t.db, accounts, { username: 'angel', password: generatePassword(), clientAddress: address });
+		const unknown = await signIn(t.db, accounts, { username: 'nobody', password, clientAddress: address });
+
+		assert.deepEqual(wrong, { ok: false, reason: 'wrong_credentials' });
+		assert.deepEqual(unknown, { ok: false, reason: 'wrong_credentials' });
+		assert.equal(await t.db.prepare('SELECT COUNT(*) AS n FROM admin_sessions').first<number>('n'), 0);
+		assert.equal(await failedAttempts(), 2);
+		assert.deepEqual(await auditActions(t.db), []);
+	});
+
+	it(`blocks an address after ${MAX_FAILED_SIGN_INS} failures, even with the right password, but not other addresses`, async () => {
+		for (let i = 0; i < MAX_FAILED_SIGN_INS; i++) {
+			await signIn(t.db, accounts, { username: 'angel', password: generatePassword(), clientAddress: address });
 		}
-	});
 
-	it('refreshes the team keys once when a token uses a new key id, and rate-limits further refreshes', async () => {
-		const oldKey = await signingKey('old');
-		const newKey = await signingKey('new');
-		const server = keyServer([oldKey], [oldKey, newKey]);
-		let now = NOW;
-		const verify = createAccessJwtVerifier({ teamDomain: TEAM, audience: AUD }, { fetchKeys: server.fetchKeys, now: () => now });
-		await verify(await sign(oldKey, validClaims()));
-		now += 120;
-
-		assert.deepEqual(await verify(await sign(newKey, validClaims({ exp: now + 600 }))), { email: 'ana@clk.example' });
-		const unknown = await signingKey('unknown');
-		assert.equal(await verify(await sign(unknown, validClaims({ exp: now + 600 }))), null);
-		assert.equal(await verify(await sign(unknown, validClaims({ exp: now + 600 }))), null);
-		assert.equal(server.calls.length, 2);
-	});
-
-	it('keeps trusting fetched keys through a refresh outage for at most 24 hours', async () => {
-		const key = await signingKey('k1');
-		let online = true;
-		let now = NOW;
-		const verify = createAccessJwtVerifier(
-			{ teamDomain: TEAM, audience: AUD },
-			{
-				fetchKeys: async () => {
-					if (!online) throw new Error('certs unreachable');
-					return { keys: [key.publicJwk] };
-				},
-				now: () => now,
-			},
+		assert.deepEqual(
+			await signIn(t.db, accounts, { username: 'angel', password, clientAddress: address }),
+			{ ok: false, reason: 'too_many_attempts' },
 		);
-		await verify(await sign(key, validClaims()));
-		online = false;
-
-		now = NOW + 2 * 60 * 60;
-		assert.deepEqual(await verify(await sign(key, validClaims({ exp: now + 600 }))), { email: 'ana@clk.example' });
-		now = NOW + 25 * 60 * 60;
-		assert.equal(await verify(await sign(key, validClaims({ exp: now + 600 }))), null);
+		assert.equal(await failedAttempts(), MAX_FAILED_SIGN_INS);
+		assert.equal((await signIn(t.db, accounts, { username: 'angel', password, clientAddress: '198.51.100.2' })).ok, true);
 	});
 
-	it('fails closed when the team keys cannot be fetched', async () => {
-		const key = await signingKey('k1');
-		const verify = createAccessJwtVerifier(
-			{ teamDomain: TEAM, audience: AUD },
-			{ fetchKeys: async () => { throw new Error('network down'); }, now: () => NOW },
-		);
+	it('forgets old failures: they stop counting after the window and a success clears them', async () => {
+		for (let i = 0; i < MAX_FAILED_SIGN_INS; i++) {
+			await signIn(t.db, accounts, { username: 'angel', password: generatePassword(), clientAddress: address });
+		}
+		await t.db.prepare("UPDATE admin_sign_in_attempts SET attempted_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-16 minutes')").run();
 
-		assert.equal(await verify(await sign(key, validClaims())), null);
+		assert.equal((await signIn(t.db, accounts, { username: 'angel', password, clientAddress: address })).ok, true);
+		assert.equal(await failedAttempts(), 0);
+	});
+
+	it('does not accept a missing, malformed, unknown or expired session, or one whose admin was removed', async () => {
+		const result = await signIn(t.db, accounts, { username: 'angel', password, clientAddress: address });
+		if (!result.ok) throw new Error('sign-in failed');
+
+		assert.equal(await sessionUser(t.db, accounts, undefined), null);
+		assert.equal(await sessionUser(t.db, accounts, 'not a token'), null);
+		assert.equal(await sessionUser(t.db, accounts, 'AAAAAAAAAAAAAAAAAAAAAA'), null);
+		assert.equal(await sessionUser(t.db, new Map(), result.token), null);
+
+		await t.db.prepare("UPDATE admin_sessions SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 second')").run();
+		assert.equal(await sessionUser(t.db, accounts, result.token), null);
+	});
+
+	it('signs out: the session stops working and the sign-out is audited', async () => {
+		const result = await signIn(t.db, accounts, { username: 'angel', password, clientAddress: address });
+		if (!result.ok) throw new Error('sign-in failed');
+
+		await signOut(t.db, result.token, 'angel');
+
+		assert.equal(await sessionUser(t.db, accounts, result.token), null);
+		assert.deepEqual(await auditActions(t.db), ['admin.signed_in', 'admin.signed_out']);
+	});
+
+	it('answers the sign-in form with the right status and message', async () => {
+		const form = (username: string, pass: string) => {
+			const data = new FormData();
+			data.set('username', username);
+			data.set('password', pass);
+			return data;
+		};
+
+		assert.deepEqual(await handleLoginForm(t.db, new Map(), form('angel', password), address), {
+			ok: false, status: 503, message: 'No admin accounts are configured yet.',
+		});
+		assert.deepEqual(await handleLoginForm(t.db, accounts, form('', ''), address), {
+			ok: false, status: 400, message: 'Enter your username and password.',
+		});
+		assert.deepEqual(await handleLoginForm(t.db, accounts, form('angel', generatePassword()), address), {
+			ok: false, status: 401, message: 'Wrong username or password.',
+		});
+		for (let i = 1; i < MAX_FAILED_SIGN_INS; i++) await handleLoginForm(t.db, accounts, form('angel', 'x'), address);
+		assert.deepEqual(await handleLoginForm(t.db, accounts, form('angel', password), address), {
+			ok: false, status: 429, message: 'Too many failed attempts. Wait 15 minutes and try again.',
+		});
+		const success = await handleLoginForm(t.db, accounts, form('angel', password), '198.51.100.2');
+		assert.equal(success.ok, true);
 	});
 });
 
 describe('admin guard', () => {
-	const allow = async () => ({ email: 'ana@clk.example' });
+	const signedIn = async () => 'angel';
+	const signedOut = async () => null;
 
 	it('protects the /admin routes, including encoded and differently cased paths', () => {
 		assert.equal(isAdminRequest('/admin', '/'), true);
@@ -163,37 +194,62 @@ describe('admin guard', () => {
 		assert.equal(isAdminRequest('/api/health', '/api/health'), false);
 	});
 
-	it('uses the verified Access identity when Access is configured', async () => {
-		const request = new Request('https://example.com/admin', { headers: { 'Cf-Access-Jwt-Assertion': 'token' } });
-
-		const identity = await authorizeAdminRequest(request, { teamDomain: TEAM, audience: AUD }, { allowDevIdentity: false, verify: allow });
-
-		assert.deepEqual(identity, { email: 'ana@clk.example' });
-	});
-
-	it('denies a request without the Access assertion header', async () => {
-		const request = new Request('https://example.com/admin', { headers: { Cookie: 'CF_Authorization=token' } });
-
-		assert.equal(await authorizeAdminRequest(request, { teamDomain: TEAM, audience: AUD }, { allowDevIdentity: false, verify: allow }), null);
-	});
-
-	it('fails closed when Access is not configured outside local development', async () => {
-		const request = new Request('https://example.com/admin', { headers: { 'Cf-Access-Jwt-Assertion': 'token' } });
-
-		assert.equal(await authorizeAdminRequest(request, { teamDomain: '', audience: '' }, { allowDevIdentity: false, verify: allow }), null);
-		assert.equal(await authorizeAdminRequest(request, { teamDomain: 'https://evil.example.com', audience: AUD }, { allowDevIdentity: false, verify: allow }), null);
-	});
-
-	it('uses a local identity only in local development without Access configured', async () => {
-		const request = new Request('http://localhost:4321/admin');
-
+	it('lets a signed-in admin through as that admin', async () => {
 		assert.deepEqual(
-			await authorizeAdminRequest(request, { teamDomain: '', audience: '' }, { allowDevIdentity: true, verify: allow }),
-			{ email: 'dev@localhost' },
+			await gateAdminRequest({ routePattern: '/admin/tables', method: 'POST', devBypass: false, resolveUser: signedIn }),
+			{ kind: 'allow', user: 'angel' },
 		);
-		assert.equal(
-			await authorizeAdminRequest(request, { teamDomain: TEAM, audience: AUD }, { allowDevIdentity: true, verify: allow }),
-			null,
+	});
+
+	it('sends a signed-out page visit to the sign-in page and refuses any other signed-out request', async () => {
+		assert.deepEqual(
+			await gateAdminRequest({ routePattern: '/admin', method: 'GET', devBypass: false, resolveUser: signedOut }),
+			{ kind: 'sign_in' },
 		);
+		assert.deepEqual(
+			await gateAdminRequest({ routePattern: '/admin/tables', method: 'POST', devBypass: false, resolveUser: signedOut }),
+			{ kind: 'forbidden' },
+		);
+		assert.equal(SIGN_IN_PATH, '/admin/login');
+	});
+
+	it('always opens the sign-in page, without an admin identity', async () => {
+		for (const method of ['GET', 'POST']) {
+			assert.deepEqual(
+				await gateAdminRequest({ routePattern: '/admin/login', method, devBypass: false, resolveUser: signedOut }),
+				{ kind: 'allow', user: null },
+			);
+		}
+	});
+
+	it('opens the panel as the local admin only when the dev bypass is on', async () => {
+		assert.deepEqual(
+			await gateAdminRequest({ routePattern: '/admin', method: 'GET', devBypass: true, resolveUser: signedOut }),
+			{ kind: 'allow', user: DEV_ADMIN_USER },
+		);
+	});
+});
+
+describe('admin:password script', () => {
+	const run = promisify(execFile);
+	const script = fileURLToPath(new URL('../scripts/admin-password.ts', import.meta.url));
+
+	it('prints a generated password once and the ADMINS line holding only its hash', async () => {
+		const { stdout } = await run(process.execPath, [script, 'Carla']);
+
+		const password = stdout.match(/^ {4}([a-z0-9-]{23})$/m)?.[1];
+		const entry = stdout.match(/^ {4}"carla": "(sha256\$[^"]+)"$/m)?.[1];
+		assert.ok(password && entry, stdout);
+		assert.match(password, GENERATED_SHAPE);
+		assert.equal(await verifyPassword(password, entry), true);
+		assert.equal(stdout.split(password).length - 1, 1);
+	});
+
+	it('refuses an invalid username with its usage and exit code 1', async () => {
+		await assert.rejects(run(process.execPath, [script, 'Bad Name']), (error: { code?: number; stderr?: string }) => {
+			assert.equal(error.code, 1);
+			assert.match(error.stderr ?? '', /Usage: npm run admin:password -- <username>/);
+			return true;
+		});
 	});
 });

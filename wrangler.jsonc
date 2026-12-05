@@ -15,12 +15,13 @@
 			"migrations_dir": "migrations"
 		}
 	],
-	// Cloudflare Access application protecting /admin. Both values are public
-	// identifiers, not secrets. While empty, /admin answers 403 everywhere
-	// except under `astro dev`.
+	// Admin panel accounts: username → password hash. Create one with
+	// `npm run admin:password -- <username>`, which prints the password once.
+	// Only hashes go here, never passwords. Deleting a line signs that admin out.
 	"vars": {
-		"CF_ACCESS_TEAM_DOMAIN": "",
-		"CF_ACCESS_AUD": ""
+		"ADMINS": {
+			"angel": "sha256$cAGyBjUv4bTwPhTyrZXgAQ$vvDZirx3vKb1YiF9AhJrNn615H2cL9IDb2zjr5zt--g"
+		}
 	},
 	"observability": {
 		"enabled": true

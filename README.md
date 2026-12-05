@@ -64,6 +64,7 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
 - `seating_tables`: tables and their seats. A table is assigned to a whole invitation, so a party is never split, and never above the table's seats. A declined invitation gives its seats back.
 - `link_opens`: every envelope open, kept as history even after an admin resets the counter.
 - `audit_log`: who changed what and when. Every admin change writes its row in the same D1 batch as the change.
+- `admin_sessions` and `admin_sign_in_attempts`: admin panel sign-in (see below).
 
 Code is organized by feature under `src/features/` (vertical slices); pages under `src/pages/` only wire requests to them.
 
@@ -71,11 +72,15 @@ Code is organized by feature under `src/features/` (vertical slices); pages unde
 
 `/admin` lists invitations, imports the marketing list (CSV with name and email columns, UTF-8, comma or semicolon, up to 1,000 guests per file; a file with any invalid row imports nothing; existing emails are skipped), manages tables and seating, resets envelope opens and shows the audit log.
 
-Access control is Cloudflare Access plus validation of its JWT in `src/middleware.ts`:
+Admins sign in at `/admin/login` with a username and password; nothing is configured in the Cloudflare dashboard.
 
-1. In Cloudflare Zero Trust, create an Access application for the Worker's `/admin` path with a policy listing the admins' emails.
-2. Put the team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag in `vars` in `wrangler.jsonc` (`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`). They are identifiers, not secrets.
-3. While either value is empty or invalid, `/admin` answers 403 everywhere except under `astro dev`, where it opens as `dev@localhost`.
+1. Run `npm run admin:password -- <username>` (lowercase letters, digits, `.`, `_` or `-`). It prints a new password once, and the line to add under `ADMINS` in `vars` in `wrangler.jsonc`. Give the password to that person privately.
+2. Merge to `main`; the deploy picks it up. To remove an admin, delete their line: their open sessions stop working at once.
+
+- Only password hashes are in the repository. Because the repository is public, passwords are generated (100 random bits each) and never chosen by people; sign-in refuses any password not in the generated shape.
+- A session lasts 12 hours in an HttpOnly, Secure cookie; D1 stores only a hash of its token. Five failed sign-ins from one address within 15 minutes block that address until the window passes.
+- Every change is audited with the admin's username, including signing in and out.
+- With no accounts configured nobody can sign in, except under `astro dev`, where the panel opens as `dev`.
 
 Every admin page must set `export const prerender = false`; a prerendered admin route fails the build.
 

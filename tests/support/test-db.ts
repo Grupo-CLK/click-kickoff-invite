@@ -36,6 +36,8 @@ export async function createTestDb(options: { migrate?: boolean } = {}): Promise
 /** Removes every row so each test starts from an empty schema. */
 export async function clearTables(db: D1Database): Promise<void> {
 	await db.batch([
+		db.prepare('DELETE FROM admin_sessions'),
+		db.prepare('DELETE FROM admin_sign_in_attempts'),
 		db.prepare('DELETE FROM audit_log'),
 		db.prepare('DELETE FROM link_opens'),
 		db.prepare('DELETE FROM attendees'),

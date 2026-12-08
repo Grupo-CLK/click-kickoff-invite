@@ -6,6 +6,7 @@ import Convocatoria from '../../features/guest/Convocatoria.astro';
 import Envelope from '../../features/guest/Envelope.astro';
 import GuestLayout from '../../features/guest/GuestLayout.astro';
 import Intro from '../../features/guest/Intro.astro';
+import Menu from '../../features/guest/Menu.astro';
 import Notice from '../../features/guest/Notice.astro';
 import Pass from '../../features/guest/Pass.astro';
 import VideoStep from '../../features/guest/VideoStep.astro';
@@ -77,6 +78,7 @@ const passId = parseAttendeeId(Astro.url.searchParams.get('pass'));
 const currentPass = party.find((member) => member.id === passId) ?? party[0];
 const home = invitation ? `/i/${invitation.token}` : '/';
 const afterIntro = GUEST_VIDEO === null ? home : `${home}?step=video`;
+const menuHref = `${home}?step=menu`;
 
 if (!invitation) Astro.response.status = 404;
 if (invitation) Astro.response.headers.set('Cache-Control', 'no-store');
@@ -153,6 +155,16 @@ if (invitation) Astro.response.headers.set('Cache-Control', 'no-store');
 			address={EVENT.address}
 			scanInstruction={EVENT.scanInstruction}
 			companionsHref={hasSession && invitation.maxCompanions > 0 ? `${home}?step=companions` : null}
+			menuHref={menuHref}
+		/>
+	)}
+	{invitation && screen === 'menu' && <Menu fileLabel={EVENT.fileLabel} passHref={home} programHref={`${home}?step=program`} />}
+	{invitation && screen === 'program' && (
+		<Notice
+			kicker={EVENT.title}
+			title="PROGRAMA"
+			body="Estamos preparando el programa del evento. Muy pronto podrás verlo aquí."
+			action={{ href: menuHref, label: 'VOLVER AL MENÚ' }}
 		/>
 	)}
 </GuestLayout>

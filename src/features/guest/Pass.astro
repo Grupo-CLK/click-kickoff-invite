@@ -16,12 +16,14 @@ interface Props {
 	scanInstruction: string;
 	/** Link to edit companions, only for a guest with a live session and room for companions. */
 	companionsHref: string | null;
+	/** The main menu, with the pass and the program. */
+	menuHref: string;
 }
 
-const { guestToken, party, current, shortDate, time12, dressCodeLabel, address, scanInstruction, companionsHref } = Astro.props;
+const { guestToken, party, current, shortDate, time12, dressCodeLabel, address, scanInstruction, companionsHref, menuHref } =
+	Astro.props;
 const label = passNameLabel(current.fullName);
 const home = `/i/${guestToken}`;
-const hasFooter = party.length > 1 || companionsHref !== null;
 ---
 
 <ArtScreen screen="pase">
@@ -48,25 +50,24 @@ const hasFooter = party.length > 1 || companionsHref !== null;
 		<input type="hidden" name="intent" value="end_session" />
 		<button type="submit" class="hit" aria-label="Cerrar sesión">Cerrar sesión</button>
 	</form>
-	{hasFooter && (
-		<div slot="below" class="pass-footer">
-			{party.length > 1 && (
-				<nav class="pass-tabs" aria-label="Invitaciones de tu grupo">
-					<ul>
-						{party.map((member) => (
-							<li>
-								<a
-									href={member.id === party[0]?.id ? home : `${home}?pass=${member.id}`}
-									aria-current={member.id === current.id ? 'page' : undefined}
-								>
-									{member.fullName.split(' ')[0]}
-								</a>
-							</li>
-						))}
-					</ul>
-				</nav>
-			)}
-			{companionsHref && <a class="edit-link" href={companionsHref}>Editar acompañantes</a>}
-		</div>
-	)}
+	<div slot="below" class="pass-footer">
+		<a class="menu-link" href={menuHref}>Menú</a>
+		{party.length > 1 && (
+			<nav class="pass-tabs" aria-label="Invitaciones de tu grupo">
+				<ul>
+					{party.map((member) => (
+						<li>
+							<a
+								href={member.id === party[0]?.id ? home : `${home}?pass=${member.id}`}
+								aria-current={member.id === current.id ? 'page' : undefined}
+							>
+								{member.fullName.split(' ')[0]}
+							</a>
+						</li>
+					))}
+				</ul>
+			</nav>
+		)}
+		{companionsHref && <a class="edit-link" href={companionsHref}>Editar acompañantes</a>}
+	</div>
 </ArtScreen>

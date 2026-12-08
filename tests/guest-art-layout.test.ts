@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ART_SCREENS, passNameLabel, passNameWidthEm, preloadAttrs, stageStyle, type Box } from '../src/features/guest/art-layout.ts';
+import { ART_SCREENS, asSentences, passNameLabel, passNameWidthEm, preloadAttrs, stageStyle, type Box } from '../src/features/guest/art-layout.ts';
 
 function boxes(): [string, Box][] {
 	const out: [string, Box][] = [];
@@ -60,5 +60,9 @@ describe('art layout', () => {
 		assert.ok(passNameWidthEm('WWWWWWWWWWWWWW') > sample);
 		assert.ok(passNameWidthEm('X'.repeat(80)) > 3 * sample);
 		assert.equal(passNameWidthEm(''), 1);
+	});
+
+	it('reads the pass details as sentences with one period each, whatever the parts end with', () => {
+		assert.equal(asSentences(['14 ENE, 3:00 PM', 'Naucalpan de Juárez, Méx.', '', 'Presenta este código.']), '14 ENE, 3:00 PM. Naucalpan de Juárez, Méx. Presenta este código.');
 	});
 });

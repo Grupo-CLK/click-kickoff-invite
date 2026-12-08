@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import { EVENT } from '../src/features/event/event-details.ts';
-import { buildIcs, googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../src/features/event/calendar-links.ts';
+import { buildIcs, escapeIcsText, googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../src/features/event/calendar-links.ts';
 
 /** RFC 5545 unfolding: a CRLF followed by one space continues the previous line. */
 function unfold(ics: string): string[] {
@@ -53,5 +53,9 @@ describe('calendar links', () => {
 		const file = await readFile(new URL('../public/guest/kickoff-2027.ics', import.meta.url), 'utf8');
 
 		assert.equal(file, buildIcs());
+	});
+
+	it('escapes backslashes, semicolons, commas and line breaks in calendar text', () => {
+		assert.equal(escapeIcsText('Sala A; piso 2, ala norte\\sur\nEntrada B'), 'Sala A\\; piso 2\\, ala norte\\\\sur\\nEntrada B');
 	});
 });

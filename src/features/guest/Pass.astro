@@ -1,7 +1,7 @@
 ---
 import { googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../event/calendar-links.ts';
 import ArtScreen from './ArtScreen.astro';
-import { passNameLabel, passNameWidthEm, slotAttrs } from './art-layout.ts';
+import { asSentences, passNameLabel, passNameWidthEm, slotAttrs } from './art-layout.ts';
 import type { PartyMember } from './guest-repository.ts';
 import { passQrSvg } from './pass-qr.ts';
 
@@ -26,7 +26,7 @@ const hasFooter = party.length > 1 || companionsHref !== null;
 
 <ArtScreen screen="pase">
 	<h1 class="sr-only">INVITACIÓN INDIVIDUAL</h1>
-	<p class="sr-only">{shortDate}, {time12}. {dressCodeLabel}. {address}. {scanInstruction}</p>
+	<p class="sr-only">{asSentences([`${shortDate}, ${time12}`, dressCodeLabel, address, scanInstruction])}</p>
 	<div {...slotAttrs('pase', 'name', 'pass-name')}>
 		<span class="pass-name-text" style={`--em:${passNameWidthEm(label).toFixed(3)}`}>{label}</span>
 	</div>

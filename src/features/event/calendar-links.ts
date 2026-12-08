@@ -33,8 +33,9 @@ export function outlookCalendarUrl(): string {
 	return `https://outlook.office.com/calendar/0/deeplink/compose?${query}`;
 }
 
-function escapeText(value: string): string {
-	return value.replaceAll('\\', '\\\\').replaceAll(';', '\;').replaceAll(',', '\\,').replaceAll('\n', '\\n');
+/** RFC 5545 TEXT escaping: backslash, semicolon, comma and line break. */
+export function escapeIcsText(value: string): string {
+	return value.replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n');
 }
 
 /** RFC 5545 folding: physical lines of at most 75 bytes, continued with one leading space, never inside a character. */
@@ -80,8 +81,8 @@ export function buildIcs(): string {
 		'DTSTAMP:20261207T000000Z',
 		`DTSTART;TZID=${timeZone}:${compact(startTime)}`,
 		`DTEND;TZID=${timeZone}:${compact(endTime)}`,
-		`SUMMARY:${escapeText(title)}`,
-		`LOCATION:${escapeText(EVENT.address)}`,
+		`SUMMARY:${escapeIcsText(title)}`,
+		`LOCATION:${escapeIcsText(EVENT.address)}`,
 		'END:VEVENT',
 		'END:VCALENDAR',
 	];

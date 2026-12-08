@@ -371,6 +371,8 @@ form.contents {
 
 .plain-body {
 	display: grid;
+	/* minmax(0, …): a wide child (the name field and its button) shrinks instead of widening the column. */
+	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
 	gap: 0.9rem;
 	width: 100%;
@@ -521,6 +523,7 @@ input:focus-visible {
 /* Companions */
 .panel {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.8rem;
 	width: 100%;
 	padding: 1rem;
@@ -557,6 +560,7 @@ input:focus-visible {
 
 .add {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.4rem;
 }
 

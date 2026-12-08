@@ -104,6 +104,15 @@ export function preloadAttrs(screen: ArtScreenName) {
 	return { 'data-preload': portrait.src, 'data-preload-landscape': landscape.src };
 }
 
+/** Joins the non-empty parts as sentences with exactly one period each, for text read by a screen reader. */
+export function asSentences(parts: string[]): string {
+	return parts
+		.map((part) => part.trim().replace(/\.+$/, ''))
+		.filter((part) => part !== '')
+		.map((part) => `${part}.`)
+		.join(' ');
+}
+
 /** The name as the pass writes it: upper case, one line, single spaces. */
 export function passNameLabel(fullName: string): string {
 	return fullName.trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-MX');

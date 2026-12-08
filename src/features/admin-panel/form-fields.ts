@@ -27,8 +27,8 @@ export function notFound(message: string): FormOutcome<never> {
 	return { ok: false, status: 404, message };
 }
 
-/** The verified admin email set by the middleware; refuses to act without it. */
-export function requireAdminEmail(locals: { adminEmail?: string }): string {
-	if (!locals.adminEmail) throw new Error('Admin identity missing: the admin middleware did not run');
-	return locals.adminEmail;
+/** The signed-in admin's username set by the middleware; refuses to act without it. */
+export function requireAdminUser(locals: { adminUser?: string }): string {
+	if (!locals.adminUser) throw new Error('Admin identity missing: the admin middleware did not run');
+	return locals.adminUser;
 }

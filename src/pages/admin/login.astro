@@ -1,0 +1,44 @@
+---
+import { env } from 'cloudflare:workers';
+import { parseAdminAccounts } from '../../features/admin-auth/admin-accounts.ts';
+import { SESSION_COOKIE, SESSION_HOURS } from '../../features/admin-auth/admin-sessions.ts';
+import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
+import { handleLoginForm, readLoginForm } from '../../features/admin-panel/login-form.ts';
+
+export const prerender = false;
+
+function clientAddress(): string {
+	try {
+		return Astro.clientAddress;
+	} catch {
+		return 'unknown';
+	}
+}
+
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+	const outcome = await handleLoginForm(env.DB, parseAdminAccounts(env.ADMINS), await readLoginForm(Astro.request), clientAddress());
+	if (outcome.ok) {
+		Astro.cookies.set(SESSION_COOKIE, outcome.token, {
+			httpOnly: true,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+			maxAge: SESSION_HOURS * 60 * 60,
+		});
+		return Astro.redirect('/admin', 303);
+	}
+	error = outcome.message;
+	Astro.response.status = outcome.status;
+}
+
+const notice = Astro.url.searchParams.has('signed_out') ? 'You signed out.' : null;
+---
+
+<AdminLayout title="Sign in" notice={notice} error={error}>
+	<form method="post" class="stacked">
+		<label>Username <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="40" /></label>
+		<label>Password <input type="password" name="password" autocomplete="current-password" required maxlength="100" /></label>
+		<button type="submit">Sign in</button>
+	</form>
+</AdminLayout>

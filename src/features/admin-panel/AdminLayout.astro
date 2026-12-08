@@ -1,12 +1,14 @@
 ---
 interface Props {
 	title: string;
-	current: 'invitations' | 'import' | 'tables' | 'audit';
+	/** Omitted on the sign-in page. */
+	current?: 'invitations' | 'import' | 'tables' | 'audit';
 	notice?: string | null;
 	error?: string | null;
 }
 
 const { title, current, notice = null, error = null } = Astro.props;
+const adminUser = Astro.locals.adminUser;
 const links = [
 	{ key: 'invitations', href: '/admin', label: 'Invitations' },
 	{ key: 'import', href: '/admin/import', label: 'Import guests' },
@@ -27,14 +29,21 @@ const links = [
 		<a class="skip-link" href="#main">Skip to content</a>
 		<header class="site-header">
 			<p class="brand">Kickoff admin</p>
-			<nav aria-label="Admin sections">
-				<ul>
-					{links.map((link) => (
-						<li><a href={link.href} aria-current={link.key === current ? 'page' : undefined}>{link.label}</a></li>
-					))}
-				</ul>
-			</nav>
-			<p class="who">Signed in as {Astro.locals.adminEmail}</p>
+			{adminUser && (
+				<nav aria-label="Admin sections">
+					<ul>
+						{links.map((link) => (
+							<li><a href={link.href} aria-current={link.key === current ? 'page' : undefined}>{link.label}</a></li>
+						))}
+					</ul>
+				</nav>
+			)}
+			{adminUser && (
+				<form method="post" action="/admin/logout" class="who">
+					<span>Signed in as {adminUser}</span>
+					<button type="submit">Sign out</button>
+				</form>
+			)}
 		</header>
 		<main id="main">
 			<h1>{title}</h1>
@@ -84,7 +93,8 @@ const links = [
 	.brand { font-weight: 700; margin: 0; }
 	.site-header ul { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; margin: 0; padding: 0; }
 	.site-header [aria-current='page'] { font-weight: 700; text-decoration-thickness: 3px; }
-	.who { margin: 0 0 0 auto; color: var(--muted); font-size: 0.875rem; }
+	.who { display: flex; gap: 0.75rem; align-items: center; margin: 0 0 0 auto; color: var(--muted); font-size: 0.875rem; }
+	form.stacked { display: grid; gap: 0.75rem; max-width: 20rem; }
 	main { padding: 1rem 1.5rem 3rem; max-width: 72rem; }
 	h1 { margin-top: 0.5rem; }
 	h2 { margin-top: 2rem; font-size: 1.25rem; }

@@ -1,7 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { getPlatformProxy, unstable_splitSqlQuery } from 'wrangler';
+import { getPlatformProxy } from 'wrangler';
 import { generateSecretToken } from '../../src/features/invitations/tokens.ts';
+import { applyMigrations, type Migration } from '../../src/features/schema/apply-migrations.ts';
 
 const repoRoot = new URL('../../', import.meta.url);
 const migrationsDir = new URL('migrations/', repoRoot);
@@ -11,25 +12,32 @@ export type TestDb = {
 	dispose: () => Promise<void>;
 };
 
-/** In-memory local D1 with every migration in `migrations/` applied in order. */
-export async function createTestDb(): Promise<TestDb> {
+/** Every file in `migrations/`, as the Worker bundles them. */
+export async function readMigrationFiles(): Promise<Migration[]> {
+	const files = (await readdir(migrationsDir)).filter((file) => file.endsWith('.sql')).sort();
+	return Promise.all(files.map(async (name) => ({ name, sql: await readFile(new URL(name, migrationsDir), 'utf8') })));
+}
+
+/**
+ * In-memory local D1. By default every migration in `migrations/` is applied
+ * through the same runner the Worker uses; `{ migrate: false }` leaves it empty.
+ */
+export async function createTestDb(options: { migrate?: boolean } = {}): Promise<TestDb> {
 	const proxy = await getPlatformProxy<{ DB: D1Database }>({
 		configPath: fileURLToPath(new URL('wrangler.jsonc', repoRoot)),
 		persist: false,
 		remoteBindings: false,
 	});
 	const db = proxy.env.DB;
-	const files = (await readdir(migrationsDir)).filter((file) => file.endsWith('.sql')).sort();
-	for (const file of files) {
-		const sql = await readFile(new URL(file, migrationsDir), 'utf8');
-		await db.batch(unstable_splitSqlQuery(sql).map((statement) => db.prepare(statement)));
-	}
+	if (options.migrate ?? true) await applyMigrations(db, await readMigrationFiles());
 	return { db, dispose: () => proxy.dispose() };
 }
 
 /** Removes every row so each test starts from an empty schema. */
 export async function clearTables(db: D1Database): Promise<void> {
 	await db.batch([
+		db.prepare('DELETE FROM admin_sessions'),
+		db.prepare('DELETE FROM admin_sign_in_attempts'),
 		db.prepare('DELETE FROM audit_log'),
 		db.prepare('DELETE FROM link_opens'),
 		db.prepare('DELETE FROM attendees'),

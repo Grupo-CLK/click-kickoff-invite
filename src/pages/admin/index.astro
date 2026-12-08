@@ -1,59 +1,112 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { STATUS_LABELS } from '../../features/admin-panel/format.ts';
+import { plural, STATUS_LABELS } from '../../features/admin-panel/format.ts';
+import { filterInvitations, parseListFilter, summarizeInvitations } from '../../features/admin-panel/invitation-list.ts';
 import { INVITATION_STATUSES, MAX_ENVELOPE_OPENS, listInvitations } from '../../features/invitations/invitation-repository.ts';
 
 export const prerender = false;
 
 const invitations = await listInvitations(env.DB);
-const peopleAttending = invitations
-	.filter((invitation) => invitation.status === 'attending')
-	.reduce((total, invitation) => total + invitation.partySize, 0);
-const stats = [
-	{ label: 'Invitations', value: invitations.length },
-	...INVITATION_STATUSES.map((status) => ({
-		label: STATUS_LABELS[status],
-		value: invitations.filter((invitation) => invitation.status === status).length,
-	})),
-	{ label: 'People attending', value: peopleAttending },
+const filter = parseListFilter(Astro.url.searchParams);
+const visible = filterInvitations(invitations, filter);
+const totals = summarizeInvitations(invitations);
+const filtering = filter.status !== 'all' || filter.query !== '';
+
+const tiles = [
+	{ label: 'Invitaciones', value: totals.invitations, highlight: false },
+	{ label: 'Personas que asistirán', value: totals.peopleAttending, highlight: true },
+	{ label: 'No asistirán', value: totals.declined, highlight: false },
+	{ label: 'Pendientes', value: totals.pending, highlight: false },
+	{ label: 'En espera', value: totals.standby, highlight: false },
 ];
+
+function filterHref(status: string): string {
+	const params = new URLSearchParams();
+	if (status !== 'all') params.set('status', status);
+	if (filter.query) params.set('q', filter.query);
+	const query = params.toString();
+	return query ? `/admin?${query}` : '/admin';
+}
+const chips = [{ key: 'all', label: 'Todos' }, ...INVITATION_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status] }))];
 ---
 
-<AdminLayout title="Invitations" current="invitations">
-	<dl class="stats" aria-label="Summary">
-		{stats.map((stat) => (
-			<div><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+<AdminLayout
+	title="Invitados"
+	lede="Cada fila es una invitación. Entra a una para ver su enlace personal, cambiar su respuesta o asignarle mesa."
+	current="invitations"
+>
+	<dl class="tiles" aria-label="Resumen">
+		{tiles.map((tile) => (
+			<div class={tile.highlight ? 'tile highlight' : 'tile'}><dt>{tile.label}</dt><dd>{tile.value}</dd></div>
 		))}
 	</dl>
 
 	{invitations.length === 0 ? (
-		<p>No invitations yet. <a href="/admin/import">Import the guest list</a>.</p>
+		<div class="empty">
+			<h2>Todavía no hay invitados</h2>
+			<p>Sube la lista que te mandó Marketing para crear las invitaciones.</p>
+			<p><a class="btn btn-primary" href="/admin/import">Ir a Importar lista</a></p>
+		</div>
 	) : (
-		<table>
-			<caption>All invitations, by guest name</caption>
-			<thead>
-				<tr>
-					<th scope="col">Guest</th>
-					<th scope="col">Email</th>
-					<th scope="col">Status</th>
-					<th scope="col">Party</th>
-					<th scope="col">Envelope opens</th>
-					<th scope="col">Table</th>
-				</tr>
-			</thead>
-			<tbody>
-				{invitations.map((invitation) => (
-					<tr>
-						<th scope="row"><a href={`/admin/invitations/${invitation.id}`}>{invitation.guestName}</a></th>
-						<td>{invitation.email}</td>
-						<td>{STATUS_LABELS[invitation.status]}</td>
-						<td>{invitation.partySize}</td>
-						<td>{invitation.openCount} of {MAX_ENVELOPE_OPENS}</td>
-						<td>{invitation.seatingTableName ?? '—'}</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
+		<>
+			<div class="toolbar">
+				<nav aria-label="Filtrar por estado">
+					<ul class="chips">
+						{chips.map((chip) => (
+							<li><a href={filterHref(chip.key)} aria-current={filter.status === chip.key ? 'true' : undefined}>{chip.label}</a></li>
+						))}
+					</ul>
+				</nav>
+				<form method="get" action="/admin" class="search" role="search">
+					{filter.status !== 'all' && <input type="hidden" name="status" value={filter.status} />}
+					<label>Buscar por nombre o correo
+						<input type="search" name="q" value={filter.query} maxlength="80" autocomplete="off" />
+					</label>
+					<button type="submit" class="btn">Buscar</button>
+				</form>
+			</div>
+
+			<p class="help" role="status">
+				Mostrando {plural(visible.length, 'invitación', 'invitaciones')} de {invitations.length}.
+				{filtering && <a href="/admin">Quitar filtros</a>}
+			</p>
+
+			{visible.length === 0 ? (
+				<div class="empty">
+					<h2>Ninguna invitación coincide</h2>
+					<p>Prueba con otra búsqueda o con otro estado.</p>
+					<p><a href="/admin">Ver todos los invitados</a></p>
+				</div>
+			) : (
+				<div class="table-wrap">
+					<table class="stack">
+						<thead>
+							<tr>
+								<th scope="col">Invitado</th>
+								<th scope="col">Estado</th>
+								<th scope="col" class="right">Personas</th>
+								<th scope="col" class="right">Aperturas del sobre</th>
+								<th scope="col">Mesa</th>
+							</tr>
+						</thead>
+						<tbody>
+							{visible.map((invitation) => (
+								<tr>
+									<th scope="row">
+										<a href={`/admin/invitations/${invitation.id}`}>{invitation.guestName}</a>
+										<div class="muted small">{invitation.email}</div>
+									</th>
+									<td data-label="Estado"><span class={`pill pill-${invitation.status}`}>{STATUS_LABELS[invitation.status]}</span></td>
+									<td data-label="Personas" class="right num">{invitation.partySize}</td>
+									<td data-label="Aperturas del sobre" class="right num">{invitation.openCount} de {MAX_ENVELOPE_OPENS}</td>
+									<td data-label="Mesa">{invitation.seatingTableName ?? <span class="muted">Sin mesa</span>}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+		</>
 	)}
 </AdminLayout>

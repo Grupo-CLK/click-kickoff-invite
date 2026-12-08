@@ -35,9 +35,9 @@ describe('parseGuestCsv', () => {
 
 		assert.deepEqual(result.rows, [{ line: 2, name: 'Ana', email: 'ana@example.com' }]);
 		assert.deepEqual(result.errors, [
-			{ line: 4, message: 'Invalid email: not-an-email' },
-			{ line: 5, message: 'Missing name' },
-			{ line: 6, message: 'Repeated email ana@example.com (first on line 2)' },
+			{ line: 4, message: 'Correo no válido: not-an-email' },
+			{ line: 5, message: 'Falta el nombre' },
+			{ line: 6, message: 'Correo repetido ana@example.com (la primera vez está en la línea 2)' },
 		]);
 	});
 
@@ -45,14 +45,14 @@ describe('parseGuestCsv', () => {
 		const result = parseGuestCsv('first,last\nAna,López\n');
 
 		assert.deepEqual(result.rows, []);
-		assert.deepEqual(result.errors, [{ line: 1, message: 'The first row must have a name column and an email column' }]);
+		assert.deepEqual(result.errors, [{ line: 1, message: 'La primera fila debe tener una columna de nombre y una de correo electrónico' }]);
 	});
 
 	it('rejects an unterminated quoted field', () => {
 		const result = parseGuestCsv('name,email\n"Ana,ana@example.com\n');
 
 		assert.deepEqual(result.rows, []);
-		assert.deepEqual(result.errors, [{ line: 2, message: 'Unclosed quote' }]);
+		assert.deepEqual(result.errors, [{ line: 2, message: 'Comilla sin cerrar' }]);
 	});
 });
 

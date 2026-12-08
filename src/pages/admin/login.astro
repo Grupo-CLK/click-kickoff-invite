@@ -32,13 +32,13 @@ if (Astro.request.method === 'POST') {
 	Astro.response.status = outcome.status;
 }
 
-const notice = Astro.url.searchParams.has('signed_out') ? 'You signed out.' : null;
+const notice = Astro.url.searchParams.has('signed_out') ? 'Cerraste sesión.' : null;
 ---
 
-<AdminLayout title="Sign in" notice={notice} error={error}>
-	<form method="post" class="stacked">
-		<label>Username <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="40" /></label>
-		<label>Password <input type="password" name="password" autocomplete="current-password" required maxlength="100" /></label>
-		<button type="submit">Sign in</button>
+<AdminLayout title="Iniciar sesión" lede="Entra para administrar las invitaciones del Kick Off 2027." notice={notice} error={error}>
+	<form method="post" class="stacked card">
+		<label>Usuario <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="40" /></label>
+		<label>Contraseña <input type="password" name="password" autocomplete="current-password" required maxlength="100" /></label>
+		<button type="submit" class="btn btn-primary">Entrar</button>
 	</form>
 </AdminLayout>

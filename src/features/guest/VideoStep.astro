@@ -2,17 +2,88 @@
 import PlainScreen from './PlainScreen.astro';
 
 interface Props {
-	videoUrl: string;
+	title: string;
+	video: { url: string; poster: string; width: number; height: number };
+	/** Where the flow continues when the video ends or is skipped. */
 	nextHref: string;
 }
 
-const { videoUrl, nextHref } = Astro.props;
+const { title, video, nextHref } = Astro.props;
+// Fade before leaving, read by the script below and by guest.css through --leave-ms.
+const LEAVE_MS = 180;
 ---
 
-<PlainScreen>
-	<div class="video-step plain-body">
-		<h1 class="eyebrow">KICK OFF 2027</h1>
-		<video src={videoUrl} controls playsinline preload="metadata"></video>
-		<a class="skip" href={nextHref}>Saltar</a>
+<PlainScreen next="convocatoria" wide>
+	<h1 class="sr-only">Video: {title}</h1>
+	<video
+		class="teaser"
+		src={video.url}
+		poster={video.poster}
+		width={video.width}
+		height={video.height}
+		controls
+		playsinline
+		preload="auto"
+		data-teaser
+		data-next={nextHref}
+		data-leave-ms={LEAVE_MS}
+	></video>
+	<div class="teaser-actions">
+		<button type="button" class="pill" data-unmute hidden>ACTIVAR SONIDO</button>
+		<a class="skip" href={nextHref}>Saltar video</a>
 	</div>
 </PlainScreen>
+
+<script is:inline>
+	(function () {
+		var video = document.querySelector('[data-teaser]');
+		if (!video) return;
+		var unmute = document.querySelector('[data-unmute]');
+		var next = video.getAttribute('data-next');
+		var leaveMs = Number(video.getAttribute('data-leave-ms'));
+
+		// When the video ends the flow goes on by itself, after a short fade.
+		video.addEventListener('ended', function () {
+			var inner = document.querySelector('.plain-inner');
+			if (inner) {
+				inner.style.setProperty('--leave-ms', leaveMs + 'ms');
+				inner.classList.add('is-leaving');
+			}
+			setTimeout(function () {
+				location.replace(next);
+			}, leaveMs);
+		});
+
+		unmute.addEventListener('click', function () {
+			video.muted = false;
+			unmute.hidden = true;
+			video.play().catch(function () {});
+		});
+		// Sound turned on from the player's own controls also retires the button.
+		video.addEventListener('volumechange', function () {
+			if (!video.muted && video.volume > 0) unmute.hidden = true;
+		});
+
+		// People who asked for less motion start the video themselves.
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		// It starts with sound where the browser allows that without a tap on this page; where it
+		// does not, it starts muted and a button turns the sound on. If even that is refused, the
+		// poster and the player's own play button remain.
+		var started = video.play();
+		if (!started || !started.catch) return;
+		started.catch(function () {
+			video.muted = true;
+			var muted = video.play();
+			if (!muted || !muted.then) return;
+			muted.then(
+				function () {
+					unmute.hidden = false;
+				},
+				function () {
+					video.muted = false;
+				},
+			);
+		});
+	})();
+</script>

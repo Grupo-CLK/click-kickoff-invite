@@ -172,17 +172,17 @@ describe('admin sessions', () => {
 		};
 
 		assert.deepEqual(await handleLoginForm(t.db, new Map(), form('angel', password), address), {
-			ok: false, status: 503, message: 'No admin accounts are configured yet.',
+			ok: false, status: 503, message: 'Todavía no hay cuentas de administrador configuradas.',
 		});
 		assert.deepEqual(await handleLoginForm(t.db, accounts, form('', ''), address), {
-			ok: false, status: 400, message: 'Enter your username and password.',
+			ok: false, status: 400, message: 'Escribe tu usuario y tu contraseña.',
 		});
 		assert.deepEqual(await handleLoginForm(t.db, accounts, form('angel', generatePassword()), address), {
-			ok: false, status: 401, message: 'Wrong username or password.',
+			ok: false, status: 401, message: 'Usuario o contraseña incorrectos.',
 		});
 		for (let i = 1; i < MAX_FAILED_SIGN_INS; i++) await handleLoginForm(t.db, accounts, form('angel', 'x'), address);
 		assert.deepEqual(await handleLoginForm(t.db, accounts, form('angel', password), address), {
-			ok: false, status: 429, message: 'Too many failed attempts. Wait 15 minutes and try again.',
+			ok: false, status: 429, message: 'Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.',
 		});
 		const success = await handleLoginForm(t.db, accounts, form('angel', password), '198.51.100.2');
 		assert.equal(success.ok, true);
@@ -196,7 +196,7 @@ describe('admin sessions', () => {
 		});
 
 		assert.deepEqual(await handleLoginForm(t.db, accounts, await readLoginForm(request), address), {
-			ok: false, status: 400, message: 'Enter your username and password.',
+			ok: false, status: 400, message: 'Escribe tu usuario y tu contraseña.',
 		});
 	});
 });

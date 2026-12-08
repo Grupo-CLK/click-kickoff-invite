@@ -56,7 +56,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	}
 	if (gate.kind === 'forbidden') {
 		return withPrivateHeaders(
-			new Response('Forbidden', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),
+			new Response('No tienes acceso. Inicia sesión y vuelve a intentarlo.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),
 		);
 	}
 

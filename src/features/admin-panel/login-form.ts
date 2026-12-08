@@ -24,14 +24,14 @@ export async function handleLoginForm(
 	form: FormData,
 	clientAddress: string,
 ): Promise<LoginOutcome> {
-	if (accounts.size === 0) return { ok: false, status: 503, message: 'No admin accounts are configured yet.' };
+	if (accounts.size === 0) return { ok: false, status: 503, message: 'Todavía no hay cuentas de administrador configuradas.' };
 	const username = textField(form, 'username');
 	const password = textField(form, 'password');
-	if (username === '' || password === '') return { ok: false, status: 400, message: 'Enter your username and password.' };
+	if (username === '' || password === '') return { ok: false, status: 400, message: 'Escribe tu usuario y tu contraseña.' };
 
 	const result = await signIn(db, accounts, { username, password, clientAddress });
 	if (result.ok) return result;
 	return result.reason === 'too_many_attempts'
-		? { ok: false, status: 429, message: `Too many failed attempts. Wait ${FAILED_SIGN_IN_WINDOW_MINUTES} minutes and try again.` }
-		: { ok: false, status: 401, message: 'Wrong username or password.' };
+		? { ok: false, status: 429, message: `Demasiados intentos fallidos. Espera ${FAILED_SIGN_IN_WINDOW_MINUTES} minutos e inténtalo de nuevo.` }
+		: { ok: false, status: 401, message: 'Usuario o contraseña incorrectos.' };
 }

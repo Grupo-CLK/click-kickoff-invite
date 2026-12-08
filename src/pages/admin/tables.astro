@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
 import { requireAdminUser } from '../../features/admin-panel/form-fields.ts';
+import { plural } from '../../features/admin-panel/format.ts';
 import { handleTablesForm, TABLES_NOTICES, type TablesIntent } from '../../features/admin-panel/tables-form.ts';
 import { listInvitations } from '../../features/invitations/invitation-repository.ts';
 import { listSeatingTables } from '../../features/seating/seating-repository.ts';
@@ -23,47 +24,85 @@ const totalSeats = tables.reduce((total, table) => total + table.capacity, 0);
 const seatsTaken = tables.reduce((total, table) => total + table.seatsTaken, 0);
 ---
 
-<AdminLayout title="Tables" current="tables" notice={notice} error={error}>
-	<dl class="stats">
-		<div><dt>Tables</dt><dd>{tables.length}</dd></div>
-		<div><dt>Seats</dt><dd>{totalSeats}</dd></div>
-		<div><dt>Seats taken</dt><dd>{seatsTaken}</dd></div>
+<AdminLayout
+	title="Mesas"
+	lede="Crea las mesas y revisa cuántos lugares quedan. Para sentar a un grupo, entra a su invitación."
+	current="tables"
+	notice={notice}
+	error={error}
+>
+	<dl class="tiles">
+		<div class="tile"><dt>Mesas</dt><dd>{tables.length}</dd></div>
+		<div class="tile"><dt>Lugares en total</dt><dd>{totalSeats}</dd></div>
+		<div class="tile highlight"><dt>Lugares ocupados</dt><dd>{seatsTaken}</dd></div>
+		<div class="tile"><dt>Lugares libres</dt><dd>{totalSeats - seatsTaken}</dd></div>
 	</dl>
 
-	<h2 id="create-heading">New table</h2>
-	<form method="post" class="inline" aria-labelledby="create-heading">
+	<form method="post" class="card section" aria-labelledby="create-heading">
+		<h2 id="create-heading">Nueva mesa</h2>
 		<input type="hidden" name="intent" value="create" />
-		<label>Name <input name="name" required maxlength="80" /></label>
-		<label>Seats <input type="number" name="capacity" min="1" step="1" required /></label>
-		<button type="submit">Create table</button>
+		<div class="form-row">
+			<label>Nombre de la mesa <input name="name" required maxlength="80" /></label>
+			<label>Lugares <input type="number" name="capacity" min="1" step="1" required /></label>
+			<button type="submit" class="btn btn-primary">Crear mesa</button>
+		</div>
+		<p class="help">Los lugares son el total de personas que caben, contando al invitado y a sus acompañantes.</p>
 	</form>
 
-	{tables.length === 0 ? <p>No tables yet.</p> : tables.map((table) => {
-		const parties = invitations.filter((invitation) => invitation.seatingTableId === table.id);
-		return (
-			<section aria-labelledby={`table-${table.id}`}>
-				<h2 id={`table-${table.id}`}>{table.name} <span class="muted">— {table.seatsTaken} of {table.capacity} seats taken</span></h2>
-				{parties.length === 0 ? <p class="muted">Nobody seated yet.</p> : (
-					<ul>
-						{parties.map((party) => (
-							<li><a href={`/admin/invitations/${party.id}`}>{party.guestName}</a> ({party.partySize})</li>
-						))}
-					</ul>
-				)}
-				<form method="post" class="inline">
-					<input type="hidden" name="intent" value="capacity" />
-					<input type="hidden" name="table_id" value={table.id} />
-					<label>Seats at {table.name}
-						<input type="number" name="capacity" min={Math.max(1, table.seatsTaken)} step="1" required value={table.capacity} />
-					</label>
-					<button type="submit">Save seats</button>
-				</form>
-				<form method="post" class="inline">
-					<input type="hidden" name="intent" value="delete" />
-					<input type="hidden" name="table_id" value={table.id} />
-					<button type="submit" disabled={table.parties > 0}>Delete {table.name}</button>
-				</form>
-			</section>
-		);
-	})}
+	{tables.length === 0 ? (
+		<div class="empty">
+			<h2>Todavía no hay mesas</h2>
+			<p>Crea la primera con el formulario de arriba.</p>
+		</div>
+	) : (
+		<div class="card-grid">
+			{tables.map((table) => {
+				const parties = invitations.filter((invitation) => invitation.seatingTableId === table.id);
+				const percent = Math.min(100, Math.round((table.seatsTaken / table.capacity) * 100));
+				const free = table.capacity - table.seatsTaken;
+				return (
+					<section class="card" aria-labelledby={`table-${table.id}`}>
+						<h2 id={`table-${table.id}`}>{table.name}</h2>
+						<p class="seat-count num">
+							<span><strong>{table.seatsTaken}</strong> de {table.capacity} lugares ocupados</span>
+							<span class="muted">{free > 0 ? `${free} libres` : 'Completa'}</span>
+						</p>
+						<div class={table.seatsTaken >= table.capacity ? 'bar full' : 'bar'} aria-hidden="true"><span style={`width: ${percent}%`}></span></div>
+
+						{parties.length === 0 ? <p class="help">Nadie sentado todavía.</p> : (
+							<ul class="party-list">
+								{parties.map((party) => (
+									<li><a href={`/admin/invitations/${party.id}`}>{party.guestName}</a><span class="muted num">{plural(party.partySize, 'persona', 'personas')}</span></li>
+								))}
+							</ul>
+						)}
+
+						<div class="actions">
+							<form method="post" class="form-row">
+								<input type="hidden" name="intent" value="capacity" />
+								<input type="hidden" name="table_id" value={table.id} />
+								<label>Lugares de {table.name}
+									<input type="number" name="capacity" min={Math.max(1, table.seatsTaken)} step="1" required value={table.capacity} />
+								</label>
+								<button type="submit" class="btn">Guardar lugares</button>
+							</form>
+							{table.seatsTaken > 0 && (
+								<p class="help">No se puede reducir por debajo de las {table.seatsTaken} personas sentadas.</p>
+							)}
+							<form method="post">
+								<input type="hidden" name="intent" value="delete" />
+								<input type="hidden" name="table_id" value={table.id} />
+								<button type="submit" class="btn" disabled={table.parties > 0} aria-describedby={`delete-help-${table.id}`}>Eliminar mesa</button>
+								<p class="help" id={`delete-help-${table.id}`}>
+									{table.parties > 0
+										? 'No se puede eliminar mientras tenga grupos sentados: cámbialos de mesa desde su invitación.'
+										: 'Solo se pueden eliminar las mesas vacías.'}
+								</p>
+							</form>
+						</div>
+					</section>
+				);
+			})}
+		</div>
+	)}
 </AdminLayout>

@@ -62,4 +62,13 @@ describe('QR download', () => {
 			assert.equal((await qrDownloadResponse(t.db, token, null)).status, 404, status);
 		}
 	});
+
+	it('names the file after the person without accents or symbols', async () => {
+		const id = await seedInvitation(t.db, { name: 'José Ángel Ñandú-Ibáñez', email: 'jose@example.com', status: 'attending' });
+		const token = await invitationToken(t.db, id);
+
+		const response = await qrDownloadResponse(t.db, token, null);
+
+		assert.equal(response.headers.get('Content-Disposition'), 'attachment; filename="codigo-qr-jose-angel-nandu-ibanez.svg"');
+	});
 });

@@ -1,0 +1,14 @@
+---
+import AdminLayout from './AdminLayout.astro';
+
+interface Props {
+	title: string;
+	body: string;
+}
+
+const { title, body } = Astro.props;
+---
+
+<AdminLayout title={title} lede={body}>
+	<p><a class="btn" href="/admin">Volver a Invitados</a></p>
+</AdminLayout>

@@ -23,7 +23,7 @@ export function parseGuestCsv(text: string): ParsedGuestList {
 	const nameIndex = headers.findIndex((h) => NAME_HEADERS.has(h));
 	const emailIndex = headers.findIndex((h) => EMAIL_HEADERS.has(h));
 	if (nameIndex === -1 || emailIndex === -1) {
-		return { rows: [], errors: [{ line: 1, message: 'The first row must have a name column and an email column' }] };
+		return { rows: [], errors: [{ line: 1, message: 'La primera fila debe tener una columna de nombre y una de correo electrónico' }] };
 	}
 
 	const rows: GuestRow[] = [];
@@ -35,13 +35,13 @@ export function parseGuestCsv(text: string): ParsedGuestList {
 		const rawEmail = (record.fields[emailIndex] ?? '').trim();
 		const email = rawEmail.toLowerCase();
 		if (name === '') {
-			errors.push({ line: record.line, message: 'Missing name' });
+			errors.push({ line: record.line, message: 'Falta el nombre' });
 		} else if (email === '') {
-			errors.push({ line: record.line, message: 'Missing email' });
+			errors.push({ line: record.line, message: 'Falta el correo' });
 		} else if (!EMAIL_PATTERN.test(email)) {
-			errors.push({ line: record.line, message: `Invalid email: ${rawEmail}` });
+			errors.push({ line: record.line, message: `Correo no válido: ${rawEmail}` });
 		} else if (firstLineByEmail.has(email)) {
-			errors.push({ line: record.line, message: `Repeated email ${email} (first on line ${firstLineByEmail.get(email)})` });
+			errors.push({ line: record.line, message: `Correo repetido ${email} (la primera vez está en la línea ${firstLineByEmail.get(email)})` });
 		} else {
 			firstLineByEmail.set(email, record.line);
 			rows.push({ line: record.line, name, email });
@@ -110,7 +110,7 @@ function readRecords(text: string, delimiter: string): { records: CsvRecord[] } 
 			field += char;
 		}
 	}
-	if (inQuotes) return { error: { line: recordLine, message: 'Unclosed quote' } };
+	if (inQuotes) return { error: { line: recordLine, message: 'Comilla sin cerrar' } };
 	if (field !== '' || fields.length > 0) endRecord();
 	return { records };
 }

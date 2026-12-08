@@ -9,6 +9,8 @@ import {
 	openEnvelope,
 	removeCompanion,
 	respondToInvitation,
+	guestViewCookieName,
+	parseAttendeeId,
 } from '../src/features/guest/guest-repository.ts';
 import { assignInvitationToTable, createSeatingTable } from '../src/features/seating/seating-repository.ts';
 import { auditActions, clearTables, createTestDb, invitationToken, seedInvitation, type TestDb } from './support/test-db.ts';
@@ -294,5 +296,18 @@ describe('guest repository', () => {
 			assert.deepEqual(party.map((m) => m.fullName), ['Ana', 'Ana companion 1', 'Ana companion 2']);
 			assert.deepEqual(party.map((m) => m.role), ['host', 'companion', 'companion']);
 		});
+	});
+
+	it('names the view-session cookie after its invitation, so two links opened in one browser keep separate sessions', () => {
+		assert.equal(guestViewCookieName(7), '__Host-guest_view_7');
+		assert.notEqual(guestViewCookieName(7), guestViewCookieName(8));
+	});
+
+	it('reads an attendee id only when it is a plain positive number', () => {
+		assert.equal(parseAttendeeId('42'), 42);
+		assert.equal(parseAttendeeId(' 42 '), 42);
+		for (const bad of [null, undefined, '', '0', '007', '-1', '1e3', '4.5', 'abc', '1234567890']) {
+			assert.equal(parseAttendeeId(bad), null, String(bad));
+		}
 	});
 });

@@ -139,7 +139,7 @@ describe('admin forms', () => {
 			const outcome = await handleImportForm(t.db, form({ file: csvFile('name,email\nAna,ana@example.com\nBeto,beto\n') }), admin);
 
 			assert.equal(outcome.kind, 'invalid');
-			assert.deepEqual(outcome.kind === 'invalid' && outcome.errors, [{ line: 3, message: 'Invalid email: beto' }]);
+			assert.deepEqual(outcome.kind === 'invalid' && outcome.errors, [{ line: 3, message: 'Correo no válido: beto' }]);
 			const count = await t.db.prepare('SELECT COUNT(*) AS n FROM invitations').first<{ n: number }>();
 			assert.equal(count?.n, 0);
 		});
@@ -159,7 +159,7 @@ describe('admin forms', () => {
 			const outcome = await handleImportForm(t.db, form({ file: csvFile(['name,email', ...rows].join('\n')) }), admin);
 
 			assert.equal(outcome.kind, 'invalid');
-			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /split/);
+			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /divídelo/);
 			const count = await t.db.prepare('SELECT COUNT(*) AS n FROM invitations').first<{ n: number }>();
 			assert.equal(count?.n, 0);
 		});
@@ -174,7 +174,7 @@ describe('admin forms', () => {
 			const outcome = await handleImportForm(failingDb, form({ file: csvFile('name,email\nAna,ana@example.com\n') }), admin);
 
 			assert.equal(outcome.kind, 'invalid');
-			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /nothing was saved/);
+			assert.match(outcome.kind === 'invalid' ? outcome.message : '', /no se guardó nada/);
 		});
 
 		it('rejects a missing, empty or too large file', async () => {

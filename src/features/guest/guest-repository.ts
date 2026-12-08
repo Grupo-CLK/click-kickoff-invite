@@ -8,7 +8,6 @@ import {
 import { generateSecretToken } from '../invitations/tokens.ts';
 import { isValidGuestToken } from './guest-routes.ts';
 
-export const GUEST_VIEW_COOKIE = '__Host-guest_view';
 export const GUEST_VIEW_HOURS = 24;
 export const GUEST_ACTOR = 'guest';
 export const COMPANION_NAME_MIN = 2;
@@ -26,6 +25,21 @@ export type GuestInvitation = {
 };
 
 export type PartyMember = { id: number; role: 'host' | 'companion'; fullName: string; qrCode: string };
+
+/**
+ * Name of the cookie that holds the view session of one invitation. It carries
+ * the invitation id so two links opened in the same browser keep separate
+ * sessions instead of overwriting each other's.
+ */
+export function guestViewCookieName(invitationId: number): string {
+	return `__Host-guest_view_${invitationId}`;
+}
+
+/** An attendee id taken from a request: a plain positive number of at most nine digits, or null. */
+export function parseAttendeeId(value: string | null | undefined): number | null {
+	const text = (value ?? '').trim();
+	return /^[1-9]\d{0,8}$/.test(text) ? Number(text) : null;
+}
 
 export async function findInvitationByToken(db: D1Database, token: string | undefined): Promise<GuestInvitation | null> {
 	if (!isValidGuestToken(token)) return null;

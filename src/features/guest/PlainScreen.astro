@@ -1,4 +1,5 @@
 ---
+import { EVENT_SCHEDULE } from '../event/event-details.ts';
 import { ART_SCREENS, preloadAttrs, stageStyle, type ArtScreenName } from './art-layout.ts';
 
 interface Props {
@@ -6,20 +7,25 @@ interface Props {
 	next?: ArtScreenName;
 	/** The screen reached by opening the envelope: it starts under the flare the opening ended on. */
 	afterOpening?: boolean;
+	/** For content that wants the width of the screen, like the video. */
+	wide?: boolean;
+	/** Another image this screen fetches ahead of time. */
+	preload?: string;
 }
 
-const { next, afterOpening = false } = Astro.props;
+const { next, afterOpening = false, wide = false, preload } = Astro.props;
 const { portrait, landscape } = ART_SCREENS.convocatoria;
 ---
 
-<div class="plain-stage" style={afterOpening ? stageStyle('expediente') : undefined} {...(next ? preloadAttrs(next) : {})}>
+<div class:list={['plain-stage', { 'is-wide': wide }]} style={afterOpening ? stageStyle('expediente') : undefined} {...(next ? preloadAttrs(next) : {})}>
 	<picture class="art-backdrop" aria-hidden="true">
 		<source media="(orientation: landscape)" srcset={landscape.src} />
 		<img src={portrait.src} alt="" />
 	</picture>
 	<div class="plain-inner">
-		<img class="plain-header" src="/guest/art/header.webp" width="1000" height="350" alt="Click Seguros · Kick Off 2027" />
+		<img class="plain-header" src="/guest/art/header.webp" width="1000" height="350" alt={EVENT_SCHEDULE.title} />
 		<div class="plain-body"><slot /></div>
 	</div>
 	{afterOpening && <div class="flare" aria-hidden="true"></div>}
+	{preload && <span hidden data-preload={preload}></span>}
 </div>

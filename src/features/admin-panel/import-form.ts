@@ -14,23 +14,23 @@ export type ImportOutcome =
  */
 export async function handleImportForm(db: D1Database, form: FormData, actor: string): Promise<ImportOutcome> {
 	const file = form.get('file');
-	if (!(file instanceof File) || file.size === 0) return invalidFile('Choose a CSV file with the guest list.');
-	if (file.size > MAX_IMPORT_BYTES) return invalidFile('The file is larger than 1 MB.');
+	if (!(file instanceof File) || file.size === 0) return invalidFile('Elige el archivo CSV con la lista de invitados.');
+	if (file.size > MAX_IMPORT_BYTES) return invalidFile('El archivo pesa más de 1 MB.');
 
 	let text: string;
 	try {
 		text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
 	} catch {
-		return invalidFile('The file is not UTF-8. In Excel, save it as "CSV UTF-8 (Comma delimited)" and upload it again.');
+		return invalidFile('El archivo no está en UTF-8. En Excel, guárdalo como «CSV UTF-8 (delimitado por comas)» y vuelve a subirlo.');
 	}
 
 	const parsed = parseGuestCsv(text);
 	if (parsed.errors.length > 0) {
-		return { kind: 'invalid', message: 'Nothing was imported. Fix these rows and upload the file again.', errors: parsed.errors };
+		return { kind: 'invalid', message: 'No se importó nada. Corrige estas filas y vuelve a subir el archivo.', errors: parsed.errors };
 	}
-	if (parsed.rows.length === 0) return invalidFile('The file has no guests.');
+	if (parsed.rows.length === 0) return invalidFile('El archivo no tiene invitados.');
 	if (parsed.rows.length > MAX_IMPORT_ROWS) {
-		return invalidFile(`The file has ${parsed.rows.length} guests; split it into files of up to ${MAX_IMPORT_ROWS} and upload them one by one.`);
+		return invalidFile(`El archivo tiene ${parsed.rows.length} invitados; divídelo en archivos de hasta ${MAX_IMPORT_ROWS.toLocaleString('en-US')} y súbelos uno por uno.`);
 	}
 
 	try {
@@ -38,7 +38,7 @@ export async function handleImportForm(db: D1Database, form: FormData, actor: st
 		return { kind: 'imported', ...report };
 	} catch (error) {
 		console.error('Guest import failed', error instanceof Error ? error.message : error);
-		return invalidFile('The import failed and nothing was saved. Try again; if it keeps failing, split the file into smaller ones.');
+		return invalidFile('La importación falló y no se guardó nada. Inténtalo de nuevo; si sigue fallando, divide el archivo en partes más pequeñas.');
 	}
 }
 

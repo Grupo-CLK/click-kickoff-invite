@@ -85,6 +85,7 @@ body {
 
 .art-stage {
 	--ratio: var(--ratio-portrait);
+	--fit: var(--fit-portrait);
 	--edge-top: var(--edge-top-p);
 	--edge-bottom: var(--edge-bottom-p);
 	--edge-left: var(--edge-left-p);
@@ -103,6 +104,7 @@ body {
 @media (orientation: landscape) {
 	.art-stage {
 		--ratio: var(--ratio-landscape);
+		--fit: var(--fit-landscape);
 		--edge-top: var(--edge-top-l);
 		--edge-bottom: var(--edge-bottom-l);
 		--edge-left: var(--edge-left-l);
@@ -127,23 +129,28 @@ body {
 	transform: scale(1.15);
 }
 
-/* The art rests on the bottom of the screen, so on a phone taller than it all the free room is
-   above, where every art is dark wall and the scene can continue (`.art-edge`). */
+/* The art is centered on the screen. The portrait art is taller than MKT's design (the scene was
+   extended above and below it for phones), so on a phone it fills the screen and only that
+   extension runs past the top and bottom edges. */
 .art-area {
 	container-type: size;
-	display: grid;
-	place-items: end center;
+	position: relative;
 	min-height: 0;
 }
 
 .art-box {
-	/* The art keeps its proportions and is never cut: as wide as the screen or as tall as it,
-	   whichever is smaller. (Letting it run past the sides cuts drawn text in every art.) */
-	--art-w: min(100cqw, 100cqh * var(--ratio));
-	/* Free room above the art and at each side of it, where the edge strips fade into the dark. */
-	--room-y: calc(100cqh - var(--art-w) / var(--ratio));
+	/* The design keeps its proportions and is never cut: the art is as wide as the screen or as
+	   wide as fits the design's whole height, whichever is smaller. (Letting it run past the sides
+	   cuts drawn text in every art.) */
+	--art-w: min(100cqw, 100cqh * var(--fit));
+	--art-h: calc(var(--art-w) / var(--ratio));
+	/* Free room above and below the art, and at each side of it, where the edge strips fade into
+	   the dark; negative where the art runs past the screen. */
+	--room-y: calc((100cqh - var(--art-h)) / 2);
 	--room-x: calc((100cqw - var(--art-w)) / 2);
-	position: relative;
+	position: absolute;
+	top: var(--room-y);
+	left: var(--room-x);
 	isolation: isolate;
 	width: var(--art-w);
 	aspect-ratio: var(--ratio);
@@ -183,8 +190,8 @@ body {
 	top: calc(100% - var(--overlap));
 	right: 0;
 	left: 0;
-	height: 30vh;
-	background-image: linear-gradient(to bottom, transparent var(--overlap), var(--ink) 7rem), var(--edge-bottom);
+	height: 100vh;
+	background-image: linear-gradient(to bottom, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-y) * 0.85)), var(--edge-bottom);
 }
 
 .art-edge-left {
@@ -339,7 +346,7 @@ form.contents {
 	text-align: center;
 }
 
-/* Outside the art, in the free room a tall phone has above it; omitted where there is no room. */
+/* Above the design, over the scene extended for tall phones; omitted where there is no room. */
 .art-hint {
 	display: none;
 	position: absolute;
@@ -351,6 +358,7 @@ form.contents {
 	color: var(--muted);
 	font-size: 0.85rem;
 	text-align: center;
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
 }
 
 @media (orientation: portrait) and (max-aspect-ratio: 11 / 20) {
@@ -359,8 +367,10 @@ form.contents {
 	}
 }
 
-/* Party switcher: its own row under the art, never over the design. */
+/* Party switcher: its own row under the design, over the scene extended below it. */
 .pass-footer {
+	position: relative;
+	z-index: 1;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;

@@ -1,13 +1,19 @@
 /**
  * Geometry of the exported Figma art. Every box is `[left, top, width, height]`
- * in percent of the art image served from `public/guest/art/`, so an overlay
- * placed with it tracks the drawn element at every size. The boxes come from
- * the Figma metadata and from measuring the drawn buttons on the pixels.
+ * in percent of the design (MKT's exported frame), so an overlay placed with it
+ * tracks the drawn element at every size. The boxes come from the Figma
+ * metadata and from measuring the drawn buttons on the pixels.
  */
 export type Box = readonly [left: number, top: number, width: number, height: number];
-/** A point in percent of the art image. */
+/** A point in percent of the design. */
 export type Point = readonly [x: number, y: number];
-export type ArtImage = { src: string; width: number; height: number };
+/**
+ * An art file served from `public/guest/art/`. `design` is the band of rows that
+ * holds MKT's frame, pixel for pixel. The portrait art is taller than its design:
+ * the scene was extended above and below it (generated, then faded into the
+ * frame's edges) so it fills a phone screen. Only that extension is ever cropped.
+ */
+export type ArtImage = { src: string; width: number; height: number; design: { top: number; height: number } };
 export type SlotBoxes = { portrait: Box | null; landscape: Box | null };
 
 type ArtScreen = {
@@ -18,11 +24,19 @@ type ArtScreen = {
 	focus?: { portrait: Point; landscape: Point };
 };
 
-const art = (name: string, width: number, height: number): ArtImage => ({ src: `/guest/art/${name}.webp`, width, height });
+const art = (name: string, width: number, height: number, design = { top: 0, height }): ArtImage => ({
+	src: `/guest/art/${name}.webp`,
+	width,
+	height,
+	design,
+});
+
+// MKT's 1170 × 1740 portrait frame inside a 1170 × 2532 art (about 9:19.5, a phone screen).
+const PORTRAIT_DESIGN = { top: 396, height: 1740 };
 
 export const ART_SCREENS = {
 	expediente: {
-		portrait: art('expediente-vertical', 1170, 1740),
+		portrait: art('expediente-vertical', 1170, 2532, PORTRAIT_DESIGN),
 		// Cropped to the opaque frame of the export (the PNG has transparent margins).
 		landscape: art('expediente-horizontal', 2384, 1513),
 		slots: {
@@ -32,7 +46,7 @@ export const ART_SCREENS = {
 		focus: { portrait: [50.5, 45.5], landscape: [48.5, 34] },
 	},
 	convocatoria: {
-		portrait: art('convocatoria-vertical', 1170, 1740),
+		portrait: art('convocatoria-vertical', 1170, 2532, PORTRAIT_DESIGN),
 		landscape: art('convocatoria-horizontal', 2400, 1491),
 		slots: {
 			yes: { portrait: [8.4, 60.8, 41.4, 14.8], landscape: [51.2, 76.2, 22.8, 19.5] },
@@ -40,7 +54,7 @@ export const ART_SCREENS = {
 		},
 	},
 	pase: {
-		portrait: art('pase-vertical', 1170, 1740),
+		portrait: art('pase-vertical', 1170, 2532, PORTRAIT_DESIGN),
 		landscape: art('pase-horizontal', 2400, 1491),
 		slots: {
 			// The drawn name line is blank in the export; these sit under "INVITACIÓN INDIVIDUAL".
@@ -59,13 +73,26 @@ export const ART_SCREENS = {
 
 export type ArtScreenName = keyof typeof ART_SCREENS;
 
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+/** A box measured in percent of the design, in percent of the whole art file. */
+function inArt(image: ArtImage, [left, top, width, height]: Box): Box {
+	const scale = image.design.height / image.height;
+	const offset = (image.design.top / image.height) * 100;
+	return [left, round3(offset + top * scale), width, round3(height * scale)];
+}
+
 /**
  * Inline custom properties and attributes that place an element over a drawn
  * one. `guest.css` reads `--pl/--pt/--pw/--ph` in portrait and `--ll/--lt/--lw/--lh`
- * in landscape; `data-only` hides an element in the orientation that lacks it.
+ * in landscape, in percent of the art file; `data-only` hides an element in the
+ * orientation that lacks it.
  */
 export function slotAttrs<S extends ArtScreenName>(screen: S, slot: keyof (typeof ART_SCREENS)[S]['slots'] & string, className = '') {
-	const { portrait, landscape } = (ART_SCREENS[screen].slots as Record<string, SlotBoxes>)[slot] as SlotBoxes;
+	const art: ArtScreen = ART_SCREENS[screen];
+	const boxes = (art.slots as Record<string, SlotBoxes>)[slot] as SlotBoxes;
+	const portrait = boxes.portrait && inArt(art.portrait, boxes.portrait);
+	const landscape = boxes.landscape && inArt(art.landscape, boxes.landscape);
 	const vars: string[] = [];
 	if (portrait) vars.push(`--pl:${portrait[0]}%`, `--pt:${portrait[1]}%`, `--pw:${portrait[2]}%`, `--ph:${portrait[3]}%`);
 	if (landscape) vars.push(`--ll:${landscape[0]}%`, `--lt:${landscape[1]}%`, `--lw:${landscape[2]}%`, `--lh:${landscape[3]}%`);
@@ -89,18 +116,22 @@ function edgeUrl(image: ArtImage, edge: (typeof EDGES)[number]): string {
 
 /**
  * Inline custom properties of a stage: for each orientation the ratio of the
- * art, its edge strips and, in percent of it, the point its opening animation
- * pushes in from. `guest.css` picks the portrait (`-p`) or landscape (`-l`)
- * values.
+ * art and of its design (`--fit`, which the stage keeps whole on screen), its
+ * edge strips and, in percent of it, the point its opening animation pushes in
+ * from. `guest.css` picks the portrait (`-p`) or landscape (`-l`) values.
  */
 export function stageStyle(screen: ArtScreenName): string {
 	const { portrait, landscape, focus }: ArtScreen = ART_SCREENS[screen];
 	const ratio = (image: ArtImage) => (image.width / image.height).toFixed(6);
-	const [px, py] = focus?.portrait ?? CENTER;
-	const [lx, ly] = focus?.landscape ?? CENTER;
+	const fit = (image: ArtImage) => (image.width / image.design.height).toFixed(6);
+	const point = (image: ArtImage, [x, y]: Point) => inArt(image, [x, y, 0, 0]);
+	const [px, py] = point(portrait, focus?.portrait ?? CENTER);
+	const [lx, ly] = point(landscape, focus?.landscape ?? CENTER);
 	return [
 		`--ratio-portrait:${ratio(portrait)}`,
 		`--ratio-landscape:${ratio(landscape)}`,
+		`--fit-portrait:${fit(portrait)}`,
+		`--fit-landscape:${fit(landscape)}`,
 		`--focus-px:${px}%`,
 		`--focus-py:${py}%`,
 		`--focus-lx:${lx}%`,

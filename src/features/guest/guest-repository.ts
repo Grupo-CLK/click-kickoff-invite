@@ -139,7 +139,18 @@ export async function respondToInvitation(
 	if (!current) return { ok: false, reason: 'not_found' };
 	if (current.status === 'standby') return { ok: false, reason: 'standby' };
 	if (current.status === answer) return { ok: true, changed: false };
-	return { ok: true, changed: await setInvitationStatus(db, invitationId, answer, GUEST_ACTOR) };
+	if (await setInvitationStatus(db, invitationId, answer, GUEST_ACTOR, { onlyFrom: current.status })) {
+		return { ok: true, changed: true };
+	}
+	// The status changed between the read and the write (an admin acted at the
+	// same moment): the answer was not applied, so report what holds now.
+	const now = await db
+		.prepare('SELECT status FROM invitations WHERE id = ?')
+		.bind(invitationId)
+		.first<{ status: InvitationStatus }>();
+	if (!now) return { ok: false, reason: 'not_found' };
+	if (now.status === 'standby') return { ok: false, reason: 'standby' };
+	return { ok: true, changed: false };
 }
 
 export type AddCompanionResult =

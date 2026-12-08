@@ -117,15 +117,21 @@ export async function getInvitationDetail(db: D1Database, id: number): Promise<I
 /**
  * Changes the RSVP status. A declined invitation also gives up its seats,
  * in the same batch, so a table never holds a party that is not coming.
+ * With `onlyFrom`, the change applies only while the status is still that
+ * one, so a caller that decided from a status it read cannot overwrite a
+ * change made in between; it then returns false.
  */
 export async function setInvitationStatus(
 	db: D1Database,
 	id: number,
 	status: InvitationStatus,
 	actor: string,
+	options: { onlyFrom?: InvitationStatus } = {},
 ): Promise<boolean> {
 	const current = await db.prepare('SELECT status FROM invitations WHERE id = ?').bind(id).first<{ status: string }>();
 	if (!current) return false;
+	const expected = options.onlyFrom ?? null;
+	if (expected !== null && current.status !== expected) return false;
 	const results = await db.batch([
 		db.prepare(
 			`UPDATE invitations SET
@@ -133,8 +139,8 @@ export async function setInvitationStatus(
 				responded_at = CASE WHEN ?2 = 'pending' THEN NULL ELSE ${NOW_SQL} END,
 				seating_table_id = CASE WHEN ?2 = 'declined' THEN NULL ELSE seating_table_id END,
 				updated_at = ${NOW_SQL}
-			 WHERE id = ?1`,
-		).bind(id, status),
+			 WHERE id = ?1 AND (?3 IS NULL OR status = ?3)`,
+		).bind(id, status, expected),
 		auditIfChangedStatement(db, {
 			actor,
 			action: 'invitation.status_changed',

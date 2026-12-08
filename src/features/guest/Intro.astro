@@ -1,0 +1,36 @@
+---
+interface Props {
+	fileLabel: string;
+	guestName: string;
+	/** Where the auto-advance and the "Saltar" link lead. */
+	nextHref: string;
+}
+
+const { fileLabel, guestName, nextHref } = Astro.props;
+---
+
+<section class="intro" aria-labelledby="intro-title" data-auto-advance data-next={nextHref}>
+	<p class="eyebrow">{fileLabel}</p>
+	<h1 id="intro-title" class="intro-title">BIENVENIDO</h1>
+	<p class="intro-name">{guestName}</p>
+	<p class="lead">Tu convocatoria está lista.</p>
+	<div class="progress" aria-hidden="true"><span></span></div>
+	<a class="skip" href={nextHref} data-skip>Saltar</a>
+</section>
+
+<script is:inline>
+	(function () {
+		var el = document.querySelector('[data-auto-advance]');
+		if (!el) return;
+		var next = el.getAttribute('data-next');
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// No timed change for people who asked for less motion: they continue themselves.
+			var skip = el.querySelector('[data-skip]');
+			if (skip) skip.textContent = 'Continuar';
+			return;
+		}
+		setTimeout(function () {
+			location.replace(next);
+		}, 4000);
+	})();
+</script>

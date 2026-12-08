@@ -1,0 +1,17 @@
+---
+interface Props {
+	kicker: string;
+	title: string;
+	body: string;
+	action?: { href: string; label: string } | null;
+}
+
+const { kicker, title, body, action = null } = Astro.props;
+---
+
+<section class="notice" aria-labelledby="notice-title">
+	<p class="eyebrow">{kicker}</p>
+	<h1 id="notice-title" class="section-title">{title}</h1>
+	<p class="lead">{body}</p>
+	{action && <a class="pill" href={action.href}>{action.label}</a>}
+</section>

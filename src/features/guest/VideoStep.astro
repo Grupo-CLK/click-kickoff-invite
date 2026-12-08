@@ -1,0 +1,14 @@
+---
+interface Props {
+	videoUrl: string;
+	nextHref: string;
+}
+
+const { videoUrl, nextHref } = Astro.props;
+---
+
+<section class="video-step" aria-labelledby="video-title">
+	<h1 id="video-title" class="eyebrow">KICK OFF 2027</h1>
+	<video src={videoUrl} controls playsinline preload="metadata"></video>
+	<a class="skip" href={nextHref}>Saltar</a>
+</section>

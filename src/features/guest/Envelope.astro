@@ -1,0 +1,29 @@
+---
+interface Props {
+	fileLabel: string;
+	guestName: string;
+	opensLeft: number;
+	maxOpens: number;
+	error?: string | null;
+}
+
+const { fileLabel, guestName, opensLeft, maxOpens, error = null } = Astro.props;
+---
+
+<section class="envelope-screen" aria-labelledby="envelope-title">
+	<div class="envelope">
+		<div class="envelope-flap" aria-hidden="true"></div>
+		<div class="rope rope-v" aria-hidden="true"></div>
+		<div class="rope rope-h" aria-hidden="true"></div>
+		<div class="seal" aria-hidden="true"><span>K</span></div>
+		<p class="stamp" aria-hidden="true">CONFIDENCIAL</p>
+		<h1 id="envelope-title" class="file-label">{fileLabel}</h1>
+		<p class="addressee">Para: <strong>{guestName}</strong></p>
+	</div>
+	{error && <p class="error" role="alert">{error}</p>}
+	<form method="post">
+		<input type="hidden" name="intent" value="open" />
+		<button type="submit" class="pill">ABRIR EXPEDIENTE</button>
+	</form>
+	<p class="hint">Aperturas disponibles: {opensLeft} de {maxOpens}</p>
+</section>

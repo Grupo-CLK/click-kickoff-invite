@@ -1,0 +1,52 @@
+---
+import type { PartyMember } from './guest-repository.ts';
+
+interface Props {
+	guestToken: string;
+	party: PartyMember[];
+	current: PartyMember;
+	shortDate: string;
+	time12: string;
+	dressCodeLabel: string;
+	address: string;
+	scanInstruction: string;
+	/** Link to edit companions, only for a guest with a live session and room for companions. */
+	companionsHref: string | null;
+}
+
+const { guestToken, party, current, shortDate, time12, dressCodeLabel, address, scanInstruction, companionsHref } = Astro.props;
+---
+
+<section class="pass-screen" aria-labelledby="pass-title">
+	{party.length > 1 && (
+		<nav class="pass-tabs" aria-label="Invitaciones de tu grupo">
+			<ul>
+				{party.map((member) => (
+					<li>
+						<a
+							href={member.id === party[0]?.id ? `/i/${guestToken}` : `/i/${guestToken}?pass=${member.id}`}
+							aria-current={member.id === current.id ? 'page' : undefined}
+						>
+							{member.fullName.split(' ')[0]}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+	)}
+	<article class="pass">
+		<h1 id="pass-title" class="pass-title">INVITACIÓN INDIVIDUAL</h1>
+		<p class="pass-name">{current.fullName}</p>
+		<div class="qr-slot">
+			<p>Tu código QR de acceso aparecerá aquí.</p>
+		</div>
+		<dl class="pass-facts">
+			<div><dt class="sr-only">Fecha</dt><dd class="fact-date">{shortDate}</dd></div>
+			<div><dt class="sr-only">Hora</dt><dd class="fact-time">{time12}</dd></div>
+		</dl>
+		<p class="dress">{dressCodeLabel}</p>
+		<p class="pass-address">{address}</p>
+		<p class="scan">{scanInstruction}</p>
+	</article>
+	{companionsHref && <a class="text-btn edit-link" href={companionsHref}>Editar acompañantes</a>}
+</section>

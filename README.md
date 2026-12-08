@@ -94,7 +94,7 @@ Every admin page must set `export const prerender = false`; a prerendered admin 
 
 Each guest has a personalized link, `/i/<token>` (the secret token of their invitation). The screens never scroll the page: portrait first, with a landscape layout from about 900 px wide. Event data (date, time, address, dress code) lives in `src/features/event/event-details.ts`; the intro video step stays skipped while `GUEST_VIDEO_URL` there is `null`.
 
-Flow: envelope, "ABRIR EXPEDIENTE", a short intermediate screen ("Saltar" to skip), the convocatoria, then "SÍ ASISTIRÉ" or "NO PODRÉ ASISTIR". After "Sí" the guest adds companions (when the invitation allows any), then gets the pass, one "INVITACIÓN INDIVIDUAL" per person. The QR image is not in this slice yet; the pass shows a placeholder where it goes.
+Flow: envelope, "ABRIR EXPEDIENTE", a short intermediate screen ("Saltar" to skip), the convocatoria, then "SÍ ASISTIRÉ" or "NO PODRÉ ASISTIR". After "Sí" the guest adds companions (when the invitation allows any), then gets the pass, one "INVITACIÓN INDIVIDUAL" per person.
 
 - **3-open rule.** The link can be opened `MAX_ENVELOPE_OPENS` = 3 times, counted when the envelope is opened. The count is one conditional `UPDATE`, so concurrent taps never pass 3, and each open writes a `link_opens` row (with the user agent) and an audit row in the same batch. An admin can reset the count.
 - **A1.** An `attending` guest always goes straight to the pass and spends no open. `pending` and `declined` guests see the envelope and spend an open to continue; a `declined` guest can change to "Sí asistiré" from the convocatoria.
@@ -102,3 +102,4 @@ Flow: envelope, "ABRIR EXPEDIENTE", a short intermediate screen ("Saltar" to ski
 - **A3.** An open also starts a 24-hour view session (cookie `__Host-guest_view`, HttpOnly; only its SHA-256 is stored in `guest_view_sessions`). With it the guest can refresh and answer without spending another open. Answering and editing companions need it: without a valid session those requests are refused with 403. Opening the link in another browser needs another open.
 - Companions: full name only (2 to 80 characters), up to the invitation's `max_companions`; adding one to a seated party never exceeds the table's seats (one conditional `INSERT`). They can be removed while the guest is attending.
 - Guest changes are audited with the actor `guest`. Guest routes send `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`, and must not be prerendered.
+- Each pass draws its person's QR code on the server as an inline SVG with `uqr` (error correction M, 4-module quiet zone), encoding that attendee's `qr_code`.

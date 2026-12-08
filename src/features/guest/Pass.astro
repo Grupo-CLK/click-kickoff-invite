@@ -1,5 +1,6 @@
 ---
 import type { PartyMember } from './guest-repository.ts';
+import { passQrSvg } from './pass-qr.ts';
 
 interface Props {
 	guestToken: string;
@@ -37,9 +38,7 @@ const { guestToken, party, current, shortDate, time12, dressCodeLabel, address, 
 	<article class="pass">
 		<h1 id="pass-title" class="pass-title">INVITACIÓN INDIVIDUAL</h1>
 		<p class="pass-name">{current.fullName}</p>
-		<div class="qr-slot">
-			<p>Tu código QR de acceso aparecerá aquí.</p>
-		</div>
+		<div class="qr-slot" role="img" aria-label={`Código QR de acceso de ${current.fullName}`} set:html={passQrSvg(current.qrCode)} />
 		<dl class="pass-facts">
 			<div><dt class="sr-only">Fecha</dt><dd class="fact-date">{shortDate}</dd></div>
 			<div><dt class="sr-only">Hora</dt><dd class="fact-time">{time12}</dd></div>

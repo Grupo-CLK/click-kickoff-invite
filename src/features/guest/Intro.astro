@@ -6,15 +6,17 @@ interface Props {
 	guestName: string;
 	/** Where the auto-advance and the "Saltar" link lead. */
 	nextHref: string;
+	/** An image the next screen opens with, fetched while this one shows. */
+	preload?: string;
 }
 
-const { fileLabel, guestName, nextHref } = Astro.props;
+const { fileLabel, guestName, nextHref, preload } = Astro.props;
 // The only place these timings live: the progress bar, the fade before leaving and the script read them from here.
 const INTRO_MS = 4000;
 const LEAVE_MS = 180;
 ---
 
-<PlainScreen afterOpening>
+<PlainScreen afterOpening preload={preload}>
 	<p class="eyebrow">{fileLabel}</p>
 	<h1 class="intro-title">BIENVENIDO</h1>
 	<p class="intro-name">{guestName}</p>

@@ -48,6 +48,11 @@ body {
 	font-family: var(--font);
 }
 
+/* `hidden` must win over the display that classes like `.pill` set. */
+[hidden] {
+	display: none !important;
+}
+
 .sr-only {
 	position: absolute;
 	width: 1px;
@@ -579,12 +584,50 @@ input:focus-visible {
 	}
 }
 
-.video-step video {
-	width: 100%;
-	max-height: 50svh;
-	border: 2px solid var(--teal);
-	border-radius: 10px;
+/* The teaser video: as wide as the screen allows while the header and the actions still fit. */
+.plain-stage.is-wide .plain-inner {
+	width: min(100%, 64rem);
+	padding-right: 0;
+	padding-left: 0;
+}
+
+.teaser {
+	display: block;
+	width: min(100%, (100svh - 15rem) * 16 / 9);
+	height: auto;
+	aspect-ratio: 16 / 9;
 	background: #000;
+}
+
+.teaser-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem 1.5rem;
+	min-height: 3rem;
+	padding: 0 1rem;
+}
+
+.teaser-actions .pill {
+	min-width: 0;
+}
+
+/* A phone held sideways: the video takes the screen and the header steps aside. */
+@media (orientation: landscape) and (max-height: 34rem) {
+	.plain-stage.is-wide .plain-header {
+		display: none;
+	}
+
+	.plain-stage.is-wide .plain-inner {
+		gap: 0.4rem;
+		padding-top: 0.4rem;
+		padding-bottom: max(env(safe-area-inset-bottom), 0.4rem);
+	}
+
+	.teaser {
+		width: min(100%, (100svh - 6.5rem) * 16 / 9);
+	}
 }
 
 /* Companions */

@@ -23,6 +23,3 @@ export const EVENT_SCHEDULE = {
 	// ASSUMPTION, to be confirmed by Click: the Figma gives only the start time, so the 19:00 end is a guess.
 	endTime: '19:00',
 } as const;
-
-/** Intro video between the intermediate screen and the convocatoria; `null` skips that step. */
-export const GUEST_VIDEO_URL: string | null = null;

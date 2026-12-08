@@ -12,10 +12,11 @@ import VideoStep from '../../features/guest/VideoStep.astro';
 import { handleGuestForm, readGuestForm, stepQuery } from '../../features/guest/guest-form.ts';
 import {
 	findInvitationByToken,
-	GUEST_VIEW_COOKIE,
 	GUEST_VIEW_HOURS,
+	guestViewCookieName,
 	hasValidViewSession,
 	listParty,
+	parseAttendeeId,
 } from '../../features/guest/guest-repository.ts';
 import { isGuestStep, resolveGuestScreen } from '../../features/guest/guest-screens.ts';
 import { MAX_ENVELOPE_OPENS } from '../../features/invitations/invitation-repository.ts';
@@ -23,10 +24,12 @@ import { MAX_ENVELOPE_OPENS } from '../../features/invitations/invitation-reposi
 export const prerender = false;
 
 const invitation = await findInvitationByToken(env.DB, Astro.params.token);
-const sessionToken = Astro.cookies.get(GUEST_VIEW_COOKIE)?.value;
+// One cookie per invitation, so another link opened in this browser does not end this session.
+const sessionCookie = invitation ? guestViewCookieName(invitation.id) : null;
+const sessionToken = sessionCookie ? Astro.cookies.get(sessionCookie)?.value : undefined;
 
 let error: string | null = null;
-if (invitation && Astro.request.method === 'POST') {
+if (invitation && sessionCookie && Astro.request.method === 'POST') {
 	const outcome = await handleGuestForm(
 		env.DB,
 		invitation,
@@ -37,10 +40,10 @@ if (invitation && Astro.request.method === 'POST') {
 	if (outcome.ok) {
 		if (outcome.clearSession) {
 			// Same attributes as when it was set: the __Host- prefix makes browsers refuse a cookie line without Secure.
-			Astro.cookies.set(GUEST_VIEW_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
+			Astro.cookies.set(sessionCookie, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
 		}
 		if (outcome.sessionToken) {
-			Astro.cookies.set(GUEST_VIEW_COOKIE, outcome.sessionToken, {
+			Astro.cookies.set(sessionCookie, outcome.sessionToken, {
 				httpOnly: true,
 				secure: true,
 				sameSite: 'lax',
@@ -69,8 +72,8 @@ const screen = invitation
 	: null;
 
 const party = invitation && (screen === 'pass' || screen === 'companions') ? await listParty(env.DB, invitation.id) : [];
-const passParam = Number(Astro.url.searchParams.get('pass'));
-const currentPass = party.find((member) => member.id === passParam) ?? party[0];
+const passId = parseAttendeeId(Astro.url.searchParams.get('pass'));
+const currentPass = party.find((member) => member.id === passId) ?? party[0];
 const home = invitation ? `/i/${invitation.token}` : '/';
 const afterIntro = GUEST_VIDEO_URL === null ? home : `${home}?step=video`;
 

@@ -18,7 +18,6 @@
 	/* Sampled from the art. */
 	--red: #e6351c;
 	--red-deep: #820000;
-	--red-hot: #f0004d;
 	--teal: #a8c0b8;
 	--ink: #0f0b0b;
 	--white: #fcfcfc;
@@ -65,16 +64,17 @@ body {
 
 .art-stage,
 .plain-stage {
-	/* Where the envelope opening pushes in from: the wax seal, in percent of the art. */
+	/* Where the envelope opening pushes in from, in percent of the art (`stageStyle`): the wax seal
+	   on the envelope, the center elsewhere. */
 	--focus-x: var(--focus-px, 50%);
-	--focus-y: var(--focus-py, 46%);
+	--focus-y: var(--focus-py, 50%);
 }
 
 @media (orientation: landscape) {
 	.art-stage,
 	.plain-stage {
 		--focus-x: var(--focus-lx, 50%);
-		--focus-y: var(--focus-ly, 46%);
+		--focus-y: var(--focus-ly, 50%);
 	}
 }
 
@@ -493,7 +493,8 @@ input:focus-visible {
 	height: 100%;
 	background: var(--red);
 	transform-origin: left;
-	animation: fill 4s linear forwards;
+	/* Duration set by Intro.astro, next to the script that leaves when it ends. */
+	animation: fill var(--intro-ms, 4s) linear forwards;
 }
 
 @keyframes fill {
@@ -617,7 +618,7 @@ input:focus-visible {
 .js .art-stage.is-ready .art-hint,
 .js .art-stage.is-ready .pass-footer,
 .plain-header,
-.plain-body > :not(.plain-body) {
+.plain-body > * {
 	animation: guest-fade 300ms ease both;
 }
 
@@ -776,7 +777,7 @@ input:focus-visible {
 		animation: guest-drop 600ms var(--ease-out) both;
 	}
 
-	.plain-body > :not(.plain-body) {
+	.plain-body > * {
 		animation: guest-rise 480ms var(--ease-out) both;
 		animation-delay: calc(160ms + var(--i, 0) * 60ms);
 	}
@@ -807,7 +808,7 @@ input:focus-visible {
 	}
 
 	.plain-inner.is-leaving {
-		animation: guest-fade-out 180ms ease forwards;
+		animation: guest-fade-out var(--leave-ms, 180ms) ease forwards;
 	}
 
 	@keyframes guest-settle {

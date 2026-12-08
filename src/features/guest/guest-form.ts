@@ -1,4 +1,4 @@
-import { COMPANION_NAME_MAX, COMPANION_NAME_MIN, type GuestInvitation } from './guest-repository.ts';
+import { COMPANION_NAME_MAX, COMPANION_NAME_MIN, type GuestInvitation, parseAttendeeId } from './guest-repository.ts';
 import { addCompanion, endViewSession, hasValidViewSession, openEnvelope, removeCompanion, respondToInvitation } from './guest-repository.ts';
 import type { GuestStep } from './guest-screens.ts';
 
@@ -107,8 +107,8 @@ export async function handleGuestForm(
 	}
 
 	// remove_companion
-	const rawId = textField(form, 'attendee_id').trim();
-	if (!/^\d{1,9}$/.test(rawId)) return refuse(400, 'Elige al acompañante que quieres quitar.');
-	const removed = await removeCompanion(db, invitation.id, Number(rawId));
+	const attendeeId = parseAttendeeId(textField(form, 'attendee_id'));
+	if (attendeeId === null) return refuse(400, 'Elige al acompañante que quieres quitar.');
+	const removed = await removeCompanion(db, invitation.id, attendeeId);
 	return removed.ok ? { ok: true, step: 'companions' } : refuse(404, 'Ese acompañante no está en tu invitación.');
 }

@@ -1,4 +1,4 @@
-import { findInvitationByToken, listParty, type PartyMember } from './guest-repository.ts';
+import { findInvitationByToken, listParty, parseAttendeeId, type PartyMember } from './guest-repository.ts';
 import { passQrSvg } from './pass-qr.ts';
 
 /** Side of the downloaded SVG; the viewBox keeps it sharp at any size. */
@@ -11,7 +11,8 @@ function notFound(): Response {
 function fileName(fullName: string): string {
 	const slug = fullName
 		.normalize('NFD')
-		.replace(/[̀-ͯ]/g, '')
+		// Combining marks (U+0300 to U+036F): what is left of an accent after NFD.
+		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-+|-+$/g, '')
@@ -32,8 +33,9 @@ export async function qrDownloadResponse(db: D1Database, token: string | undefin
 	const party = await listParty(db, invitation.id);
 	let member: PartyMember | undefined = party[0];
 	if (pass !== null) {
-		if (!/^[1-9]\d{0,8}$/.test(pass)) return notFound();
-		member = party.find((candidate) => candidate.id === Number(pass));
+		const attendeeId = parseAttendeeId(pass);
+		if (attendeeId === null) return notFound();
+		member = party.find((candidate) => candidate.id === attendeeId);
 	}
 	if (!member) return notFound();
 

@@ -24,7 +24,7 @@ const hasRoom = companions.length < maxCompanions;
 			{companions.map((companion) => (
 				<li>
 					<span>{companion.fullName}</span>
-					<form method="post">
+					<form method="post" data-once>
 						<input type="hidden" name="intent" value="remove_companion" />
 						<input type="hidden" name="attendee_id" value={companion.id} />
 						<button type="submit" class="text-btn" aria-label={`Quitar a ${companion.fullName}`}>Quitar</button>
@@ -35,7 +35,7 @@ const hasRoom = companions.length < maxCompanions;
 	)}
 	{error && <p class="error" role="alert">{error}</p>}
 	{hasRoom ? (
-		<form method="post" class="add">
+		<form method="post" class="add" data-once>
 			<input type="hidden" name="intent" value="add_companion" />
 			<label for="full_name">Nombre completo del acompañante</label>
 			<div class="add-row">
@@ -55,7 +55,7 @@ const hasRoom = companions.length < maxCompanions;
 		<p class="note">Ya agregaste el máximo de acompañantes.</p>
 	)}
 	</div>
-	<form method="post">
+	<form method="post" data-once>
 		<button type="submit" name="intent" value="skip_companions" class="pill">VER MI INVITACIÓN</button>
 	</form>
 </PlainScreen>

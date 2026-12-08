@@ -1,0 +1,19 @@
+---
+import PlainScreen from './PlainScreen.astro';
+
+interface Props {
+	kicker: string;
+	title: string;
+	body: string;
+	action?: { href: string; label: string } | null;
+}
+
+const { kicker, title, body, action = null } = Astro.props;
+---
+
+<PlainScreen>
+	<p class="eyebrow">{kicker}</p>
+	<h1 class="section-title">{title}</h1>
+	<p class="lead">{body}</p>
+	{action && <a class="pill" href={action.href}>{action.label}</a>}
+</PlainScreen>

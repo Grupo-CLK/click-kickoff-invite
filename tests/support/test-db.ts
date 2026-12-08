@@ -36,6 +36,7 @@ export async function createTestDb(options: { migrate?: boolean } = {}): Promise
 /** Removes every row so each test starts from an empty schema. */
 export async function clearTables(db: D1Database): Promise<void> {
 	await db.batch([
+		db.prepare('DELETE FROM guest_view_sessions'),
 		db.prepare('DELETE FROM admin_sessions'),
 		db.prepare('DELETE FROM admin_sign_in_attempts'),
 		db.prepare('DELETE FROM audit_log'),
@@ -90,4 +91,11 @@ export async function auditActions(db: D1Database): Promise<string[]> {
 		.prepare('SELECT action FROM audit_log ORDER BY id')
 		.all<{ action: string }>();
 	return results.map((row) => row.action);
+}
+
+/** The secret token of an invitation's personalized link. */
+export async function invitationToken(db: D1Database, id: number): Promise<string> {
+	const row = await db.prepare('SELECT token FROM invitations WHERE id = ?').bind(id).first<{ token: string }>();
+	if (!row) throw new Error(`invitationToken: no invitation ${id}`);
+	return row.token;
 }

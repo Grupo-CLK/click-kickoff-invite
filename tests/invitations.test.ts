@@ -94,4 +94,16 @@ describe('invitations', () => {
 		assert.equal((await getInvitationDetail(t.db, id))?.maxCompanions, 4);
 		assert.deepEqual(await setMaxCompanions(t.db, id + 100, 4, admin), { ok: false, reason: 'not_found' });
 	});
+
+	it('changes the status only from the expected one when asked to, leaving no audit row otherwise', async () => {
+		const id = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com', status: 'standby' });
+
+		assert.equal(await setInvitationStatus(t.db, id, 'attending', 'guest', { onlyFrom: 'pending' }), false);
+		assert.equal((await getInvitationDetail(t.db, id))?.status, 'standby');
+		assert.deepEqual(await auditActions(t.db), []);
+
+		assert.equal(await setInvitationStatus(t.db, id, 'attending', 'guest', { onlyFrom: 'standby' }), true);
+		assert.equal((await getInvitationDetail(t.db, id))?.status, 'attending');
+		assert.deepEqual(await auditActions(t.db), ['invitation.status_changed']);
+	});
 });

@@ -1,0 +1,45 @@
+---
+import PlainScreen from './PlainScreen.astro';
+
+interface Props {
+	fileLabel: string;
+	guestName: string;
+	/** Where the auto-advance and the "Saltar" link lead. */
+	nextHref: string;
+}
+
+const { fileLabel, guestName, nextHref } = Astro.props;
+---
+
+<PlainScreen afterOpening>
+	<div class="plain-body" data-auto-advance data-next={nextHref}>
+		<p class="eyebrow">{fileLabel}</p>
+		<h1 class="intro-title">BIENVENIDO</h1>
+		<p class="intro-name">{guestName}</p>
+		<p class="lead">Tu convocatoria está lista.</p>
+		<div class="progress" aria-hidden="true"><span></span></div>
+		<a class="skip" href={nextHref} data-skip>Saltar</a>
+	</div>
+</PlainScreen>
+
+<script is:inline>
+	(function () {
+		var el = document.querySelector('[data-auto-advance]');
+		if (!el) return;
+		var next = el.getAttribute('data-next');
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// No timed change for people who asked for less motion: they continue themselves.
+			var skip = el.querySelector('[data-skip]');
+			if (skip) skip.textContent = 'Continuar';
+			return;
+		}
+		setTimeout(function () {
+			// The screen fades before it leaves, so the next one does not cut in.
+			var inner = document.querySelector('.plain-inner');
+			if (inner) inner.classList.add('is-leaving');
+			setTimeout(function () {
+				location.replace(next);
+			}, 180);
+		}, 4000);
+	})();
+</script>

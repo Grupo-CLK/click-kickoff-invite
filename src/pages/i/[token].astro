@@ -1,0 +1,152 @@
+---
+import { env } from 'cloudflare:workers';
+import { EVENT, GUEST_VIDEO_URL } from '../../features/event/event-details.ts';
+import Companions from '../../features/guest/Companions.astro';
+import Convocatoria from '../../features/guest/Convocatoria.astro';
+import Envelope from '../../features/guest/Envelope.astro';
+import GuestLayout from '../../features/guest/GuestLayout.astro';
+import Intro from '../../features/guest/Intro.astro';
+import Notice from '../../features/guest/Notice.astro';
+import Pass from '../../features/guest/Pass.astro';
+import VideoStep from '../../features/guest/VideoStep.astro';
+import { handleGuestForm, readGuestForm, stepQuery } from '../../features/guest/guest-form.ts';
+import {
+	findInvitationByToken,
+	GUEST_VIEW_COOKIE,
+	GUEST_VIEW_HOURS,
+	hasValidViewSession,
+	listParty,
+} from '../../features/guest/guest-repository.ts';
+import { isGuestStep, resolveGuestScreen } from '../../features/guest/guest-screens.ts';
+import { MAX_ENVELOPE_OPENS } from '../../features/invitations/invitation-repository.ts';
+
+export const prerender = false;
+
+const invitation = await findInvitationByToken(env.DB, Astro.params.token);
+const sessionToken = Astro.cookies.get(GUEST_VIEW_COOKIE)?.value;
+
+let error: string | null = null;
+if (invitation && Astro.request.method === 'POST') {
+	const outcome = await handleGuestForm(
+		env.DB,
+		invitation,
+		sessionToken,
+		await readGuestForm(Astro.request),
+		Astro.request.headers.get('user-agent'),
+	);
+	if (outcome.ok) {
+		if (outcome.clearSession) {
+			// Same attributes as when it was set: the __Host- prefix makes browsers refuse a cookie line without Secure.
+			Astro.cookies.set(GUEST_VIEW_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
+		}
+		if (outcome.sessionToken) {
+			Astro.cookies.set(GUEST_VIEW_COOKIE, outcome.sessionToken, {
+				httpOnly: true,
+				secure: true,
+				sameSite: 'lax',
+				path: '/',
+				maxAge: GUEST_VIEW_HOURS * 60 * 60,
+			});
+		}
+		return Astro.redirect(`/i/${invitation.token}${stepQuery(outcome.step)}`, 303);
+	}
+	error = outcome.message;
+	Astro.response.status = outcome.status;
+}
+
+const stepParam = Astro.url.searchParams.get('step');
+const hasSession = invitation ? await hasValidViewSession(env.DB, invitation.id, sessionToken) : false;
+const screen = invitation
+	? resolveGuestScreen({
+			status: invitation.status,
+			openCount: invitation.openCount,
+			maxOpens: MAX_ENVELOPE_OPENS,
+			hasSession,
+			step: isGuestStep(stepParam) ? stepParam : null,
+			maxCompanions: invitation.maxCompanions,
+			videoConfigured: GUEST_VIDEO_URL !== null,
+		})
+	: null;
+
+const party = invitation && (screen === 'pass' || screen === 'companions') ? await listParty(env.DB, invitation.id) : [];
+const passParam = Number(Astro.url.searchParams.get('pass'));
+const currentPass = party.find((member) => member.id === passParam) ?? party[0];
+const home = invitation ? `/i/${invitation.token}` : '/';
+const afterIntro = GUEST_VIDEO_URL === null ? home : `${home}?step=video`;
+
+if (!invitation) Astro.response.status = 404;
+if (invitation) Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<GuestLayout title={`${EVENT.title} · ${EVENT.officialNotice}`}>
+	{!invitation && (
+		<Notice
+			kicker="ERROR 404"
+			title="ENLACE NO ENCONTRADO"
+			body="Revisa que hayas copiado completo el enlace de tu invitación."
+		/>
+	)}
+	{invitation && screen === 'envelope' && (
+		<Envelope
+			fileLabel={EVENT.fileLabel}
+			guestName={invitation.guestName}
+			opensLeft={MAX_ENVELOPE_OPENS - invitation.openCount}
+			maxOpens={MAX_ENVELOPE_OPENS}
+			error={error}
+		/>
+	)}
+	{invitation && screen === 'opens_used_up' && (
+		<Notice
+			kicker={EVENT.fileLabel}
+			title="APERTURAS AGOTADAS"
+			body={`Tu enlace ya se abrió ${MAX_ENVELOPE_OPENS} veces. Si necesitas ayuda, escríbele al equipo de Click.`}
+		/>
+	)}
+	{invitation && screen === 'intro' && <Intro fileLabel={EVENT.fileLabel} guestName={invitation.guestName} nextHref={afterIntro} />}
+	{invitation && screen === 'video' && GUEST_VIDEO_URL && <VideoStep videoUrl={GUEST_VIDEO_URL} nextHref={home} />}
+	{invitation && screen === 'convocatoria' && (
+		<Convocatoria
+			dateLabel={EVENT.dateLabel}
+			time24={EVENT.time24}
+			address={EVENT.address}
+			guestName={invitation.guestName}
+			changing={invitation.status === 'declined'}
+			error={error}
+		/>
+	)}
+	{invitation && screen === 'standby' && (
+		<Notice
+			kicker={EVENT.fileLabel}
+			title="TU LUGAR ESTÁ EN ESPERA"
+			body="Por ahora tu lugar está en lista de espera. Te avisaremos por correo cuando tengamos novedades."
+		/>
+	)}
+	{invitation && screen === 'declined' && (
+		<Notice
+			kicker={EVENT.fileLabel}
+			title="GRACIAS POR AVISARNOS"
+			body="Lamentamos que no puedas acompañarnos. Si cambias de opinión, aún puedes cambiar tu respuesta."
+			action={{ href: home, label: 'CAMBIAR MI RESPUESTA' }}
+		/>
+	)}
+	{invitation && screen === 'companions' && (
+		<Companions
+			companions={party.filter((member) => member.role === 'companion')}
+			maxCompanions={invitation.maxCompanions}
+			error={error}
+		/>
+	)}
+	{invitation && screen === 'pass' && currentPass && (
+		<Pass
+			guestToken={invitation.token}
+			party={party}
+			current={currentPass}
+			shortDate={EVENT.shortDate}
+			time12={EVENT.time12}
+			dressCodeLabel={EVENT.dressCodeLabel}
+			address={EVENT.address}
+			scanInstruction={EVENT.scanInstruction}
+			companionsHref={hasSession && invitation.maxCompanions > 0 ? `${home}?step=companions` : null}
+		/>
+	)}
+</GuestLayout>

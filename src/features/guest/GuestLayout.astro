@@ -1,0 +1,114 @@
+---
+import './guest.css';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="theme-color" content="#0f0b0b" />
+		<title>{title}</title>
+		<link rel="preload" href="/guest/fonts/lato-900.woff2" as="font" type="font/woff2" crossorigin />
+		<script is:inline>
+			// Entrances that wait for the art are styled under `.js`; without scripts the art just shows.
+			document.documentElement.classList.add('js');
+		</script>
+	</head>
+	<body>
+		<main id="main">
+			<slot />
+		</main>
+		<script is:inline>
+			(function () {
+				var media = window.matchMedia ? window.matchMedia.bind(window) : null;
+				var reducedMotion = !!media && media('(prefers-reduced-motion: reduce)').matches;
+				// How long the envelope opening plays before its request leaves: the veil has nearly closed by then.
+				var OPENING_MS = 600;
+
+				// A stage is ready once its art has loaded, so entrances never play over an empty box.
+				document.querySelectorAll('.art-stage').forEach(function (stage) {
+					var done = false;
+					function ready() {
+						if (done) return;
+						done = true;
+						stage.classList.add('is-ready');
+					}
+					var img = stage.querySelector('.art-img');
+					if (!img) return ready();
+					function loaded() {
+						// Decoding first avoids a blank first frame, but a browser that is slow to decode
+						// (or not painting yet) must not hold the entrance back.
+						setTimeout(ready, 150);
+						if (img.decode) img.decode().then(ready, ready);
+						else ready();
+					}
+					if (img.complete) loaded();
+					else {
+						img.addEventListener('load', loaded);
+						img.addEventListener('error', ready);
+						// On a very slow connection, show the screen anyway; the art appears when it arrives.
+						setTimeout(ready, 2500);
+					}
+				});
+
+				// One tap, one request: a form marked data-once is refused the second time it is submitted
+				// (a double tap on "Abrir expediente" must not spend a second open) and its buttons are
+				// disabled. The disabling waits a tick so the pressed button still travels with the form.
+				document.querySelectorAll('form[data-once]').forEach(function (form) {
+					form.addEventListener('submit', function (event) {
+						if (form.dataset.sent) {
+							event.preventDefault();
+							return;
+						}
+						form.dataset.sent = '1';
+						var stage = form.closest('.art-stage');
+						if (form.hasAttribute('data-open') && stage && !reducedMotion) {
+							// The envelope opens first; this same request leaves when the veil closes.
+							event.preventDefault();
+							stage.classList.add('is-ready', 'is-opening');
+							setTimeout(function () {
+								form.submit();
+							}, OPENING_MS);
+						}
+						setTimeout(function () {
+							form.querySelectorAll('button').forEach(function (button) {
+								button.disabled = true;
+							});
+						}, 0);
+					});
+				});
+
+				// The art of the screen that follows, fetched once this one has loaded.
+				window.addEventListener('load', function () {
+					var landscape = !!media && media('(orientation: landscape)').matches;
+					document.querySelectorAll('[data-preload]').forEach(function (el) {
+						var src = (landscape && el.getAttribute('data-preload-landscape')) || el.getAttribute('data-preload');
+						if (src) new Image().src = src;
+					});
+				});
+
+				// Coming back with the browser's back button restores the page from cache.
+				window.addEventListener('pageshow', function (event) {
+					if (!event.persisted) return;
+					document.querySelectorAll('.is-opening, .is-leaving').forEach(function (el) {
+						el.classList.remove('is-opening', 'is-leaving');
+					});
+					document.querySelectorAll('form[data-once]').forEach(function (form) {
+						delete form.dataset.sent;
+						form.querySelectorAll('button').forEach(function (button) {
+							button.disabled = false;
+						});
+					});
+				});
+			})();
+		</script>
+	</body>
+</html>

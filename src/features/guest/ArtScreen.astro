@@ -1,0 +1,35 @@
+---
+import { ART_SCREENS, preloadAttrs, stageStyle, type ArtScreenName } from './art-layout.ts';
+
+interface Props {
+	screen: ArtScreenName;
+	/** A refused action, shown over the top of the art. */
+	error?: string | null;
+	/** The art screen that usually follows, fetched ahead of time. */
+	next?: ArtScreenName;
+}
+
+const { screen, error = null, next } = Astro.props;
+const { portrait, landscape } = ART_SCREENS[screen];
+---
+
+<div class="art-stage" data-screen={screen} style={stageStyle(screen)} {...(next ? preloadAttrs(next) : {})}>
+	<picture class="art-backdrop" aria-hidden="true">
+		<source media="(orientation: landscape)" srcset={landscape.src} />
+		<img src={portrait.src} alt="" />
+	</picture>
+	<div class="art-area">
+		<div class="art-box">
+			<picture>
+				<source media="(orientation: landscape)" srcset={landscape.src} width={landscape.width} height={landscape.height} />
+				<img class="art-img" src={portrait.src} width={portrait.width} height={portrait.height} alt="" draggable="false" fetchpriority="high" />
+			</picture>
+			{screen === 'pase' && <span class="art-sheen" aria-hidden="true"></span>}
+			<slot />
+		</div>
+	</div>
+	<slot name="below" />
+	<slot name="hint" />
+	{error && <p class="art-error" role="alert">{error}</p>}
+	{screen === 'expediente' && <div class="flare" aria-hidden="true"></div>}
+</div>

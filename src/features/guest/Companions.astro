@@ -1,0 +1,61 @@
+---
+import PlainScreen from './PlainScreen.astro';
+import { COMPANION_NAME_MAX, COMPANION_NAME_MIN, type PartyMember } from './guest-repository.ts';
+
+interface Props {
+	companions: PartyMember[];
+	maxCompanions: number;
+	error?: string | null;
+}
+
+const { companions, maxCompanions, error = null } = Astro.props;
+const hasRoom = companions.length < maxCompanions;
+---
+
+<PlainScreen next="pase">
+	<h1 class="section-title">TUS ACOMPAÑANTES</h1>
+	<p class="lead">
+		Llevas {companions.length} de {maxCompanions}{' '}
+		{maxCompanions === 1 ? 'acompañante permitido' : 'acompañantes permitidos'}.
+	</p>
+	<div class="panel">
+	{companions.length > 0 && (
+		<ul class="roster">
+			{companions.map((companion) => (
+				<li>
+					<span>{companion.fullName}</span>
+					<form method="post">
+						<input type="hidden" name="intent" value="remove_companion" />
+						<input type="hidden" name="attendee_id" value={companion.id} />
+						<button type="submit" class="text-btn" aria-label={`Quitar a ${companion.fullName}`}>Quitar</button>
+					</form>
+				</li>
+			))}
+		</ul>
+	)}
+	{error && <p class="error" role="alert">{error}</p>}
+	{hasRoom ? (
+		<form method="post" class="add">
+			<input type="hidden" name="intent" value="add_companion" />
+			<label for="full_name">Nombre completo del acompañante</label>
+			<div class="add-row">
+				<input
+					id="full_name"
+					name="full_name"
+					type="text"
+					required
+					minlength={COMPANION_NAME_MIN}
+					maxlength={COMPANION_NAME_MAX}
+					autocomplete="off"
+				/>
+				<button type="submit" class="pill">AGREGAR</button>
+			</div>
+		</form>
+	) : (
+		<p class="note">Ya agregaste el máximo de acompañantes.</p>
+	)}
+	</div>
+	<form method="post">
+		<button type="submit" name="intent" value="skip_companions" class="pill">VER MI INVITACIÓN</button>
+	</form>
+</PlainScreen>

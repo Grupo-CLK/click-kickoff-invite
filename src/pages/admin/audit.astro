@@ -1,37 +1,52 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
+import { auditSubject, describeActor, describeAuditRecord } from '../../features/admin-panel/audit-sentence.ts';
 import { formatDateTime } from '../../features/admin-panel/format.ts';
 import { listAuditRecords } from '../../features/audit/audit-log.ts';
+import { listInvitations } from '../../features/invitations/invitation-repository.ts';
+import { listSeatingTables } from '../../features/seating/seating-repository.ts';
 
 export const prerender = false;
 
 const LIMIT = 200;
-const records = await listAuditRecords(env.DB, LIMIT);
+const [records, invitations, tables] = await Promise.all([listAuditRecords(env.DB, LIMIT), listInvitations(env.DB), listSeatingTables(env.DB)]);
+const lookups = {
+	guestNames: new Map(invitations.map((invitation) => [invitation.id, invitation.guestName])),
+	tableNames: new Map(tables.map((table) => [table.id, table.name])),
+};
 ---
 
-<AdminLayout title="Audit log" current="audit">
-	{records.length === 0 ? <p>Nothing recorded yet.</p> : (
-		<table>
-			<caption>Latest {LIMIT} changes, newest first</caption>
-			<thead>
-				<tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr>
-			</thead>
-			<tbody>
-				{records.map((record) => (
-					<tr>
-						<td>{formatDateTime(record.createdAt)}</td>
-						<td>{record.actor}</td>
-						<td>{record.action}</td>
-						<td>
-							{record.entity === 'invitation' && record.entityId !== null
-								? <a href={`/admin/invitations/${record.entityId}`}>Invitation {record.entityId}</a>
-								: `${record.entity}${record.entityId === null ? '' : ` ${record.entityId}`}`}
-						</td>
-						<td class="mono">{record.details ? JSON.stringify(record.details) : '—'}</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
+<AdminLayout
+	title="Bitácora"
+	lede={`Registro de los cambios hechos en el panel y por los invitados, del más reciente al más antiguo (últimos ${LIMIT}).`}
+	current="audit"
+>
+	{records.length === 0 ? (
+		<div class="empty">
+			<h2>Aún no hay movimientos</h2>
+			<p>Aquí aparecerá cada cambio: importaciones, respuestas, mesas y inicios de sesión.</p>
+		</div>
+	) : (
+		<div class="table-wrap">
+			<table class="stack audit">
+				<thead>
+					<tr><th scope="col">Qué pasó</th><th scope="col">Sobre</th><th scope="col">Quién</th><th scope="col">Cuándo</th></tr>
+				</thead>
+				<tbody>
+					{records.map((record) => {
+						const subject = auditSubject(record, lookups);
+						return (
+							<tr>
+								<th scope="row">{describeAuditRecord(record, lookups)}</th>
+								<td data-label="Sobre">{subject.href ? <a href={subject.href}>{subject.label}</a> : subject.label}</td>
+								<td data-label="Quién">{describeActor(record.actor)}</td>
+								<td data-label="Cuándo" class="num">{formatDateTime(record.createdAt)}</td>
+							</tr>
+						);
+					})}
+				</tbody>
+			</table>
+		</div>
 	)}
 </AdminLayout>

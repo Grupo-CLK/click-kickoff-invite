@@ -2,7 +2,8 @@
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
 import { requireAdminUser } from '../../features/admin-panel/form-fields.ts';
-import { handleImportForm, type ImportOutcome } from '../../features/admin-panel/import-form.ts';
+import { plural } from '../../features/admin-panel/format.ts';
+import { handleImportForm, MAX_IMPORT_ROWS, type ImportOutcome } from '../../features/admin-panel/import-form.ts';
 
 export const prerender = false;
 
@@ -13,46 +14,77 @@ if (Astro.request.method === 'POST') {
 }
 
 const notice = outcome?.kind === 'imported'
-	? `Imported ${outcome.created.length} new guests; ${outcome.skippedExisting.length} were already on the list.`
+	? `Listo: ${plural(outcome.created.length, 'invitación nueva', 'invitaciones nuevas')}; ${plural(outcome.skippedExisting.length, 'ya estaba', 'ya estaban')} en la lista.`
 	: null;
 const error = outcome?.kind === 'invalid' ? outcome.message : null;
 ---
 
-<AdminLayout title="Import guests" current="import" notice={notice} error={error}>
-	<p>
-		Upload the list from marketing as a CSV file. The first row must name a name column and an email
-		column (for example <code>Nombre</code> and <code>Correo</code>); other columns are ignored. Guests
-		already on the list, matched by email, are left as they are.
-	</p>
+<AdminLayout
+	title="Importar lista"
+	lede="Sube el archivo que te mandó Marketing para crear las invitaciones de golpe."
+	current="import"
+	notice={notice}
+	error={error}
+>
+	<div class="card-grid">
+		<section class="card" aria-labelledby="how-heading">
+			<h2 id="how-heading">Cómo preparar el archivo</h2>
+			<ol class="steps">
+				<li>Debe ser un archivo CSV guardado como <strong>UTF-8</strong> (en Excel: «CSV UTF-8 (delimitado por comas)»). Puede separar con comas o con punto y coma.</li>
+				<li>La primera fila lleva los encabezados: una columna de nombre (<code>Nombre</code> o <code>Name</code>) y una de correo (<code>Correo</code> o <code>Email</code>). Las demás columnas se ignoran.</li>
+				<li>Máximo {MAX_IMPORT_ROWS.toLocaleString('en-US')} invitados por archivo.</li>
+				<li>Si <strong>alguna fila tiene un error, no se importa nada</strong>: corrígelo y vuelve a subir el archivo.</li>
+				<li>Los correos que ya están en la lista se omiten, así que puedes subir el archivo otra vez sin duplicar a nadie.</li>
+			</ol>
+		</section>
 
-	<form method="post" enctype="multipart/form-data" class="inline">
-		<label>Guest list (CSV, UTF-8, up to 1 MB)
-			<input type="file" name="file" accept=".csv,text/csv" required />
-		</label>
-		<button type="submit">Import</button>
-	</form>
+		<form method="post" enctype="multipart/form-data" class="card stacked" aria-labelledby="upload-heading">
+			<h2 id="upload-heading">Subir la lista</h2>
+			<label>Archivo CSV <span class="hint">UTF-8, hasta 1 MB</span>
+				<input type="file" name="file" accept=".csv,text/csv" required />
+			</label>
+			<button type="submit" class="btn btn-primary">Importar invitados</button>
+		</form>
+	</div>
 
 	{outcome?.kind === 'invalid' && outcome.errors.length > 0 && (
-		<table>
-			<caption>Rows to fix</caption>
-			<thead><tr><th scope="col">Line</th><th scope="col">Problem</th></tr></thead>
-			<tbody>
-				{outcome.errors.map((rowError) => (
-					<tr><td>{rowError.line}</td><td>{rowError.message}</td></tr>
-				))}
-			</tbody>
-		</table>
+		<section class="section" aria-labelledby="errors-heading">
+			<h2 id="errors-heading">Filas que debes corregir</h2>
+			<p class="help">El número es la línea del archivo (la 1 son los encabezados).</p>
+			<div class="table-wrap">
+				<table class="stack">
+					<thead><tr><th scope="col" class="right">Línea</th><th scope="col">Problema</th></tr></thead>
+					<tbody>
+						{outcome.errors.map((rowError) => (
+							<tr><td data-label="Línea" class="right num">{rowError.line}</td><td data-label="Problema">{rowError.message}</td></tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</section>
 	)}
 
-	{outcome?.kind === 'imported' && outcome.created.length > 0 && (
-		<table>
-			<caption>New guests</caption>
-			<thead><tr><th scope="col">Line</th><th scope="col">Name</th><th scope="col">Email</th></tr></thead>
-			<tbody>
-				{outcome.created.map((row) => (
-					<tr><td>{row.line}</td><td>{row.name}</td><td>{row.email}</td></tr>
-				))}
-			</tbody>
-		</table>
+	{outcome?.kind === 'imported' && (
+		<section class="section" aria-labelledby="result-heading">
+			<h2 id="result-heading">Resultado</h2>
+			<dl class="tiles">
+				<div class="tile highlight"><dt>Invitaciones creadas</dt><dd>{outcome.created.length}</dd></div>
+				<div class="tile"><dt>Ya existían</dt><dd>{outcome.skippedExisting.length}</dd></div>
+			</dl>
+			{outcome.created.length > 0 && (
+				<div class="table-wrap">
+					<table class="stack">
+						<caption>Invitaciones nuevas</caption>
+						<thead><tr><th scope="col" class="right">Línea</th><th scope="col">Nombre</th><th scope="col">Correo</th></tr></thead>
+						<tbody>
+							{outcome.created.map((row) => (
+								<tr><td data-label="Línea" class="right num">{row.line}</td><th scope="row">{row.name}</th><td data-label="Correo">{row.email}</td></tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+			<p class="help"><a href="/admin">Ver la lista de invitados</a></p>
+		</section>
 	)}
 </AdminLayout>

@@ -10,20 +10,20 @@ import { conflict, invalid, notFound, textField, wholeNumberField, type FormOutc
 export type InvitationIntent = 'status' | 'max_companions' | 'seat' | 'unseat' | 'reset_opens';
 
 export const INVITATION_NOTICES: Record<InvitationIntent, string> = {
-	status: 'Status updated.',
-	max_companions: 'Maximum companions updated.',
-	seat: 'Party seated.',
-	unseat: 'Party removed from its table.',
-	reset_opens: 'Envelope opens reset.',
+	status: 'Se guardó el estado.',
+	max_companions: 'Se guardó el máximo de acompañantes.',
+	seat: 'El grupo quedó sentado en la mesa.',
+	unseat: 'Se quitó al grupo de su mesa.',
+	reset_opens: 'Las aperturas del sobre se reiniciaron.',
 };
 
-const MISSING = 'Invitation not found.';
+const MISSING = 'No se encontró la invitación.';
 
 /** One outcome per seating refusal; a new refusal reason fails type checking until it is mapped here. */
 const SEAT_FAILURES: Record<'not_found' | 'declined' | 'over_capacity', FormOutcome<never>> = {
-	not_found: notFound('Invitation or table not found.'),
-	declined: conflict('A declined invitation cannot be seated.'),
-	over_capacity: conflict('That table does not have enough free seats for the whole party.'),
+	not_found: notFound('No se encontró la invitación o la mesa.'),
+	declined: conflict('Una invitación con «No asistirá» no puede sentarse en una mesa.'),
+	over_capacity: conflict('Esa mesa no tiene lugares libres para todo el grupo.'),
 };
 
 export async function handleInvitationForm(
@@ -35,32 +35,32 @@ export async function handleInvitationForm(
 	switch (textField(form, 'intent')) {
 		case 'status': {
 			const status = textField(form, 'status');
-			if (!isInvitationStatus(status)) return invalid('Choose a valid status.');
+			if (!isInvitationStatus(status)) return invalid('Elige un estado válido.');
 			return (await setInvitationStatus(db, invitationId, status, actor)) ? { ok: true, done: 'status' } : notFound(MISSING);
 		}
 		case 'max_companions': {
 			const max = wholeNumberField(form, 'max_companions', 0);
-			if (max === null) return invalid('Maximum companions must be a whole number, 0 or more.');
+			if (max === null) return invalid('El máximo de acompañantes debe ser un número entero de 0 o más.');
 			const result = await setMaxCompanions(db, invitationId, max, actor);
 			if (result.ok) return { ok: true, done: 'max_companions' };
 			return result.reason === 'not_found'
 				? notFound(MISSING)
-				: conflict('The guest already added more companions than that.');
+				: conflict('El invitado ya agregó más acompañantes que ese máximo.');
 		}
 		case 'seat': {
 			const tableId = wholeNumberField(form, 'table_id', 1);
-			if (tableId === null) return invalid('Choose a table.');
+			if (tableId === null) return invalid('Elige una mesa.');
 			const result = await assignInvitationToTable(db, invitationId, tableId, actor);
 			return result.ok ? { ok: true, done: 'seat' } : SEAT_FAILURES[result.reason];
 		}
 		case 'unseat': {
 			if (await unassignInvitation(db, invitationId, actor)) return { ok: true, done: 'unseat' };
 			const exists = await db.prepare('SELECT 1 AS found FROM invitations WHERE id = ?').bind(invitationId).first();
-			return exists ? conflict('The party is not seated at any table.') : notFound(MISSING);
+			return exists ? conflict('El grupo no está sentado en ninguna mesa.') : notFound(MISSING);
 		}
 		case 'reset_opens':
 			return (await resetEnvelopeOpens(db, invitationId, actor)) ? { ok: true, done: 'reset_opens' } : notFound(MISSING);
 		default:
-			return invalid('Unknown action.');
+			return invalid('Acción desconocida.');
 	}
 }

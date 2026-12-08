@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../../features/admin-panel/AdminLayout.astro';
 import { requireAdminUser } from '../../../features/admin-panel/form-fields.ts';
-import { formatDateTime, STATUS_LABELS } from '../../../features/admin-panel/format.ts';
+import { formatDateTime, plural, STATUS_LABELS } from '../../../features/admin-panel/format.ts';
 import { handleInvitationForm, INVITATION_NOTICES, type InvitationIntent } from '../../../features/admin-panel/invitation-form.ts';
 import { getInvitationDetail, INVITATION_STATUSES, MAX_ENVELOPE_OPENS } from '../../../features/invitations/invitation-repository.ts';
 import { listSeatingTables } from '../../../features/seating/seating-repository.ts';
@@ -29,98 +29,145 @@ const companions = invitation.attendees.filter((attendee) => attendee.role === '
 const guestLink = new URL(`/i/${invitation.token}`, Astro.url.origin).href;
 ---
 
-<AdminLayout title={invitation.guestName} current="invitations" notice={notice} error={error}>
-	<p><a href="/admin">← All invitations</a></p>
+<AdminLayout title={invitation.guestName} lede={invitation.email} current="invitations" notice={notice} error={error}>
+	<Fragment slot="head">
+		<p class="eyebrow">
+			<span class={`pill pill-${invitation.status}`}>{STATUS_LABELS[invitation.status]}</span>
+			<a href="/admin">← Volver a Invitados</a>
+		</p>
+	</Fragment>
 
-	<dl class="stats">
-		<div><dt>Status</dt><dd>{STATUS_LABELS[invitation.status]}</dd></div>
-		<div><dt>Party</dt><dd>{invitation.partySize}</dd></div>
-		<div><dt>Envelope opens</dt><dd>{invitation.openCount} of {MAX_ENVELOPE_OPENS}</dd></div>
-		<div><dt>Table</dt><dd>{invitation.seatingTableName ?? '—'}</dd></div>
-	</dl>
+	<section class="card section" aria-labelledby="link-heading">
+		<h2 id="link-heading">Enlace personal</h2>
+		<p class="help" style="margin-top: 0; margin-bottom: var(--s3)">Este es el enlace que recibe el invitado. Cópialo y envíaselo; solo funciona para esta invitación.</p>
+		<div class="link-box">
+			<input id="guest-link" type="text" readonly value={guestLink} aria-label="Enlace personal del invitado" />
+			<button type="button" class="btn btn-primary" id="copy-link">Copiar enlace</button>
+		</div>
+		<p class="link-status" id="copy-status" role="status"></p>
+	</section>
 
-	<p>{invitation.email} · Responded: {formatDateTime(invitation.respondedAt)}</p>
-	<p>Personalized link (the guest page comes in a later branch):<br /><span class="mono">{guestLink}</span></p>
+	<div class="card-grid">
+		<section class="card" aria-labelledby="status-heading">
+			<h2 id="status-heading">Respuesta</h2>
+			<dl class="facts">
+				<dt>Estado</dt><dd><span class={`pill pill-${invitation.status}`}>{STATUS_LABELS[invitation.status]}</span></dd>
+				<dt>Respondió</dt><dd>{invitation.respondedAt ? formatDateTime(invitation.respondedAt) : 'Aún no responde'}</dd>
+			</dl>
+			<form method="post" class="form-row" aria-labelledby="status-heading">
+				<input type="hidden" name="intent" value="status" />
+				<label>Cambiar estado
+					<select name="status">
+						{INVITATION_STATUSES.map((status) => (
+							<option value={status} selected={status === invitation.status}>{STATUS_LABELS[status]}</option>
+						))}
+					</select>
+				</label>
+				<button type="submit" class="btn">Guardar estado</button>
+			</form>
+			<p class="help">Cambia la respuesta del invitado por él. Si eliges «No asistirá», sus lugares en la mesa se liberan.</p>
+		</section>
 
-	<h2 id="status-heading">Status</h2>
-	<form method="post" class="inline" aria-labelledby="status-heading">
-		<input type="hidden" name="intent" value="status" />
-		<label>Status
-			<select name="status">
-				{INVITATION_STATUSES.map((status) => (
-					<option value={status} selected={status === invitation.status}>{STATUS_LABELS[status]}</option>
+		<section class="card" aria-labelledby="companions-heading">
+			<h2 id="companions-heading">Acompañantes</h2>
+			<p class="small">
+				Personas en el grupo: <strong class="num">{invitation.partySize}</strong> (el invitado y
+				{' '}{plural(companions, 'acompañante', 'acompañantes')}).
+			</p>
+			<ul class="party-list">
+				{invitation.attendees.map((attendee) => (
+					<li>
+						<span>{attendee.fullName}</span>
+						<span class="muted">{attendee.role === 'host' ? 'Invitado' : 'Acompañante'}</span>
+					</li>
 				))}
-			</select>
-		</label>
-		<button type="submit">Save status</button>
-	</form>
-	<p class="muted">Declining frees the party's seats.</p>
+			</ul>
+			<form method="post" class="form-row" aria-labelledby="companions-heading">
+				<input type="hidden" name="intent" value="max_companions" />
+				<label>Máximo de acompañantes
+					<input type="number" name="max_companions" min={companions} step="1" required value={invitation.maxCompanions} />
+				</label>
+				<button type="submit" class="btn">Guardar máximo</button>
+			</form>
+			<p class="help">Cuántos acompañantes puede agregar el invitado. No puede ser menor que los acompañantes que ya agregó ({companions}).</p>
+		</section>
 
-	<h2 id="companions-heading">Companions</h2>
-	<form method="post" class="inline" aria-labelledby="companions-heading">
-		<input type="hidden" name="intent" value="max_companions" />
-		<label>Maximum companions
-			<input type="number" name="max_companions" min={companions} step="1" required value={invitation.maxCompanions} />
-		</label>
-		<button type="submit">Save maximum</button>
-	</form>
-	<p class="muted">The guest has added {companions} so far.</p>
+		<section class="card" aria-labelledby="seating-heading">
+			<h2 id="seating-heading">Mesa</h2>
+			<p class="small">
+				{invitation.seatingTableName
+					? <>Sentado en <strong>{invitation.seatingTableName}</strong>.</>
+					: 'Todavía no tiene mesa.'}
+			</p>
+			{tables.length === 0 ? (
+				<p class="help">Aún no hay mesas. <a href="/admin/tables">Crea una en Mesas</a> para poder sentar al grupo.</p>
+			) : (
+				<form method="post" class="form-row" aria-labelledby="seating-heading">
+					<input type="hidden" name="intent" value="seat" />
+					<label>{invitation.seatingTableId === null ? 'Elegir mesa' : 'Cambiar de mesa'}
+						<select name="table_id">
+							{tables.map((table) => (
+								<option value={table.id} selected={table.id === invitation.seatingTableId}>
+									{table.name} ({table.seatsTaken} de {table.capacity} lugares)
+								</option>
+							))}
+						</select>
+					</label>
+					<button type="submit" class="btn">Sentar al grupo</button>
+				</form>
+			)}
+			<p class="help">Se sienta al grupo completo ({plural(invitation.partySize, 'persona', 'personas')}); la mesa debe tener lugares libres para todos.</p>
+			{invitation.seatingTableId !== null && (
+				<form method="post" class="actions">
+					<input type="hidden" name="intent" value="unseat" />
+					<button type="submit" class="btn">Quitar de {invitation.seatingTableName}</button>
+				</form>
+			)}
+		</section>
 
-	<h2 id="seating-heading">Seating</h2>
-	{tables.length === 0 ? (
-		<p>No tables yet. <a href="/admin/tables">Create tables</a> first.</p>
-	) : (
-		<form method="post" class="inline" aria-labelledby="seating-heading">
-			<input type="hidden" name="intent" value="seat" />
-			<label>Table
-				<select name="table_id">
-					{tables.map((table) => (
-						<option value={table.id} selected={table.id === invitation.seatingTableId}>
-							{table.name} — {table.seatsTaken} of {table.capacity} seats taken
-						</option>
+		<section class="card" aria-labelledby="opens-heading">
+			<h2 id="opens-heading">Aperturas del sobre</h2>
+			<p class="small">Aperturas usadas: <strong class="num">{invitation.openCount} de {MAX_ENVELOPE_OPENS}</strong>.</p>
+			<form method="post" class="form-row">
+				<input type="hidden" name="intent" value="reset_opens" />
+				<button type="submit" class="btn" disabled={invitation.openCount === 0} aria-describedby="reset-help">Reiniciar aperturas</button>
+			</form>
+			<p class="help" id="reset-help">Le devuelve las {MAX_ENVELOPE_OPENS} aperturas, por ejemplo si ya las usó y necesita volver a entrar. El historial se conserva.</p>
+			{invitation.opens.length === 0 ? <p class="help">Todavía no ha abierto el sobre.</p> : (
+				<ul class="party-list">
+					{invitation.opens.map((open) => (
+						<li><span class="num">{formatDateTime(open.openedAt)}</span><span class="muted mono">{open.userAgent ? open.userAgent.slice(0, 40) : '—'}</span></li>
 					))}
-				</select>
-			</label>
-			<button type="submit">Seat the whole party</button>
-		</form>
-	)}
-	{invitation.seatingTableId !== null && (
-		<form method="post" class="inline">
-			<input type="hidden" name="intent" value="unseat" />
-			<button type="submit">Remove from {invitation.seatingTableName}</button>
-		</form>
-	)}
+				</ul>
+			)}
+		</section>
+	</div>
 
-	<h2>Attendees</h2>
-	<table>
-		<caption>Host and companions</caption>
-		<thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Checked in</th></tr></thead>
-		<tbody>
-			{invitation.attendees.map((attendee) => (
-				<tr>
-					<th scope="row">{attendee.fullName}</th>
-					<td>{attendee.role === 'host' ? 'Host' : 'Companion'}</td>
-					<td>{attendee.email ?? '—'}</td>
-					<td>{formatDateTime(attendee.checkedInAt)}</td>
-				</tr>
-			))}
-		</tbody>
-	</table>
-
-	<h2 id="opens-heading">Envelope opens</h2>
-	{invitation.opens.length === 0 ? <p>The guest has not opened the envelope yet.</p> : (
-		<table>
-			<caption>Every time the envelope was opened, including before a reset</caption>
-			<thead><tr><th scope="col">When</th><th scope="col">Device</th></tr></thead>
-			<tbody>
-				{invitation.opens.map((open) => (
-					<tr><td>{formatDateTime(open.openedAt)}</td><td class="mono">{open.userAgent ?? '—'}</td></tr>
-				))}
-			</tbody>
-		</table>
-	)}
-	<form method="post" class="inline" aria-labelledby="opens-heading">
-		<input type="hidden" name="intent" value="reset_opens" />
-		<button type="submit" disabled={invitation.openCount === 0}>Give back the {MAX_ENVELOPE_OPENS} opens</button>
-	</form>
+	<script is:inline>
+		(function () {
+			var button = document.getElementById('copy-link');
+			var input = document.getElementById('guest-link');
+			var status = document.getElementById('copy-status');
+			if (!button || !input || !status) return;
+			function selectText() {
+				input.focus();
+				input.select();
+				input.setSelectionRange(0, input.value.length);
+			}
+			button.addEventListener('click', function () {
+				var done = function () { status.textContent = 'Enlace copiado.'; };
+				var manual = function () {
+					selectText();
+					var copied = false;
+					try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+					status.textContent = copied ? 'Enlace copiado.' : 'No se pudo copiar solo: el enlace quedó seleccionado, cópialo con Ctrl+C.';
+				};
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(input.value).then(done, manual);
+				} else {
+					manual();
+				}
+			});
+		})();
+	</script>
 </AdminLayout>

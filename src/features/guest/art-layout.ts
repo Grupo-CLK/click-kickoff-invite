@@ -75,10 +75,23 @@ export function slotAttrs<S extends ArtScreenName>(screen: S, slot: keyof (typeo
 
 const CENTER: Point = [50, 50];
 
+const EDGES = ['top', 'bottom', 'left', 'right'] as const;
+
 /**
- * Inline custom properties of a stage: the ratio of each art and, in percent
- * of it, the point its opening animation pushes in from. `guest.css` picks the
- * portrait or landscape values.
+ * The strip of pixels along one edge of an art, as its own small image. The
+ * stage stretches it outwards so the scene continues past the art on a screen
+ * of another shape. Made from the art with ffmpeg, e.g. the top one:
+ * `crop=iw:6:0:0,scale=256:2:flags=area`.
+ */
+function edgeUrl(image: ArtImage, edge: (typeof EDGES)[number]): string {
+	return image.src.replace('/guest/art/', '/guest/art/edges/').replace('.webp', `-${edge}.webp`);
+}
+
+/**
+ * Inline custom properties of a stage: for each orientation the ratio of the
+ * art, its edge strips and, in percent of it, the point its opening animation
+ * pushes in from. `guest.css` picks the portrait (`-p`) or landscape (`-l`)
+ * values.
  */
 export function stageStyle(screen: ArtScreenName): string {
 	const { portrait, landscape, focus }: ArtScreen = ART_SCREENS[screen];
@@ -92,6 +105,8 @@ export function stageStyle(screen: ArtScreenName): string {
 		`--focus-py:${py}%`,
 		`--focus-lx:${lx}%`,
 		`--focus-ly:${ly}%`,
+		...EDGES.map((edge) => `--edge-${edge}-p:url(${edgeUrl(portrait, edge)})`),
+		...EDGES.map((edge) => `--edge-${edge}-l:url(${edgeUrl(landscape, edge)})`),
 	].join(';');
 }
 

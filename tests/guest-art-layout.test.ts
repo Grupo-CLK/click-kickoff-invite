@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { ART_SCREENS, asSentences, passNameLabel, passNameWidthEm, preloadAttrs, stageStyle, type Box } from '../src/features/guest/art-layout.ts';
 
 function boxes(): [string, Box][] {
@@ -35,11 +37,26 @@ describe('art layout', () => {
 	});
 
 	it('gives a stage the ratio of each art and the point its opening pushes in from, the wax seal on the envelope', () => {
-		assert.equal(
-			stageStyle('expediente'),
-			'--ratio-portrait:0.672414;--ratio-landscape:1.575677;--focus-px:50.5%;--focus-py:45.5%;--focus-lx:48.5%;--focus-ly:34%',
-		);
-		assert.match(stageStyle('pase'), /--focus-px:50%;--focus-py:50%;--focus-lx:50%;--focus-ly:50%$/);
+		const style = stageStyle('expediente');
+		assert.ok(style.startsWith('--ratio-portrait:0.672414;--ratio-landscape:1.575677;'), style);
+		assert.ok(style.includes('--focus-px:50.5%;--focus-py:45.5%;--focus-lx:48.5%;--focus-ly:34%'), style);
+		assert.ok(stageStyle('pase').includes('--focus-px:50%;--focus-py:50%;--focus-lx:50%;--focus-ly:50%'));
+	});
+
+	it('gives a stage the four edge strips of each art, the files the scene continues with past the art', () => {
+		const style = stageStyle('pase');
+		for (const edge of ['top', 'bottom', 'left', 'right']) {
+			assert.ok(style.includes(`--edge-${edge}-p:url(/guest/art/edges/pase-vertical-${edge}.webp)`), edge);
+			assert.ok(style.includes(`--edge-${edge}-l:url(/guest/art/edges/pase-horizontal-${edge}.webp)`), edge);
+		}
+		for (const art of Object.values(ART_SCREENS)) {
+			for (const image of [art.portrait, art.landscape]) {
+				for (const edge of ['top', 'bottom', 'left', 'right']) {
+					const file = image.src.replace('/guest/art/', '/guest/art/edges/').replace('.webp', `-${edge}.webp`);
+					assert.ok(existsSync(fileURLToPath(new URL(`../public${file}`, import.meta.url))), file);
+				}
+			}
+		}
 	});
 
 	it('names both orientations of the art a screen fetches ahead of time', () => {

@@ -14,12 +14,13 @@ const { portrait, landscape } = ART_SCREENS[screen];
 ---
 
 <div class="art-stage" data-screen={screen} style={stageStyle(screen)} {...(next ? preloadAttrs(next) : {})}>
-	<picture class="art-backdrop" aria-hidden="true">
-		<source media="(orientation: landscape)" srcset={landscape.src} />
-		<img src={portrait.src} alt="" />
-	</picture>
 	<div class="art-area">
 		<div class="art-box">
+			{/* The scene continued past each edge of the art, for screens of another shape. */}
+			<span class="art-edge art-edge-top" aria-hidden="true"></span>
+			<span class="art-edge art-edge-bottom" aria-hidden="true"></span>
+			<span class="art-edge art-edge-left" aria-hidden="true"></span>
+			<span class="art-edge art-edge-right" aria-hidden="true"></span>
 			<picture>
 				<source media="(orientation: landscape)" srcset={landscape.src} width={landscape.width} height={landscape.height} />
 				<img class="art-img" src={portrait.src} width={portrait.width} height={portrait.height} alt="" draggable="false" fetchpriority="high" />

@@ -80,21 +80,32 @@ body {
 
 .art-stage {
 	--ratio: var(--ratio-portrait);
+	--edge-top: var(--edge-top-p);
+	--edge-bottom: var(--edge-bottom-p);
+	--edge-left: var(--edge-left-p);
+	--edge-right: var(--edge-right-p);
 	position: fixed;
 	inset: 0;
 	display: grid;
 	grid-template-rows: minmax(0, 1fr) auto;
+	/* Keeps the last line of the art above the phone's home indicator; the scene continues under it. */
+	padding-bottom: env(safe-area-inset-bottom);
 	overflow: hidden;
 	isolation: isolate;
+	background: var(--ink);
 }
 
 @media (orientation: landscape) {
 	.art-stage {
 		--ratio: var(--ratio-landscape);
+		--edge-top: var(--edge-top-l);
+		--edge-bottom: var(--edge-bottom-l);
+		--edge-left: var(--edge-left-l);
+		--edge-right: var(--edge-right-l);
 	}
 }
 
-/* The same art, blurred and darkened, fills what the contained art leaves free. */
+/* The blurred, darkened art behind the screens that have no design of their own. */
 .art-backdrop {
 	position: absolute;
 	inset: 0;
@@ -111,16 +122,25 @@ body {
 	transform: scale(1.15);
 }
 
+/* The art rests on the bottom of the screen, so on a phone taller than it all the free room is
+   above, where every art is dark wall and the scene can continue (`.art-edge`). */
 .art-area {
 	container-type: size;
 	display: grid;
-	place-items: center;
+	place-items: end center;
 	min-height: 0;
 }
 
 .art-box {
+	/* The art keeps its proportions and is never cut: as wide as the screen or as tall as it,
+	   whichever is smaller. (Letting it run past the sides cuts drawn text in every art.) */
+	--art-w: min(100cqw, 100cqh * var(--ratio));
+	/* Free room above the art and at each side of it, where the edge strips fade into the dark. */
+	--room-y: calc(100cqh - var(--art-w) / var(--ratio));
+	--room-x: calc((100cqw - var(--art-w)) / 2);
 	position: relative;
-	width: min(100cqw, 100cqh * var(--ratio));
+	isolation: isolate;
+	width: var(--art-w);
 	aspect-ratio: var(--ratio);
 }
 
@@ -130,6 +150,52 @@ body {
 	height: 100%;
 	user-select: none;
 	-webkit-user-drag: none;
+}
+
+/* The scene continued past the art. Each strip is the art's own edge row or column of pixels,
+   stretched outwards and softened, fading into the dark before the screen ends, so a screen of
+   another shape shows no rectangle and no band. They sit behind the art and overlap it a little,
+   which hides the soft rim the blur gives them. */
+.art-edge {
+	--overlap: 0.75rem;
+	position: absolute;
+	z-index: -1;
+	background-repeat: no-repeat;
+	background-size: 100% 100%;
+	filter: blur(0.4rem);
+	pointer-events: none;
+}
+
+.art-edge-top {
+	right: 0;
+	bottom: calc(100% - var(--overlap));
+	left: 0;
+	height: 100vh;
+	background-image: linear-gradient(to top, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-y) * 0.92)), var(--edge-top);
+}
+
+.art-edge-bottom {
+	top: calc(100% - var(--overlap));
+	right: 0;
+	left: 0;
+	height: 30vh;
+	background-image: linear-gradient(to bottom, transparent var(--overlap), var(--ink) 7rem), var(--edge-bottom);
+}
+
+.art-edge-left {
+	top: 0;
+	right: calc(100% - var(--overlap));
+	bottom: 0;
+	width: 100vw;
+	background-image: linear-gradient(to left, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-x) * 0.92)), var(--edge-left);
+}
+
+.art-edge-right {
+	top: 0;
+	bottom: 0;
+	left: calc(100% - var(--overlap));
+	width: 100vw;
+	background-image: linear-gradient(to right, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-x) * 0.92)), var(--edge-right);
 }
 
 /* An element over a drawn one: its box comes inline from `slotAttrs` in percent of the art. */
@@ -268,12 +334,12 @@ form.contents {
 	text-align: center;
 }
 
-/* Outside the art, in the band a tall phone leaves free; omitted where there is no room. */
+/* Outside the art, in the free room a tall phone has above it; omitted where there is no room. */
 .art-hint {
 	display: none;
 	position: absolute;
+	top: max(env(safe-area-inset-top), 0.75rem);
 	right: 0;
-	bottom: max(env(safe-area-inset-bottom), 0.6rem);
 	left: 0;
 	margin: 0;
 	padding: 0 1rem;
@@ -607,14 +673,12 @@ input:focus-visible {
 /* Plain selector lists here: `:is()` would take the highest specificity of its arguments and beat
    the richer entrances below. */
 .js .art-stage:not(.is-ready) .art-box,
-.js .art-stage:not(.is-ready) .art-backdrop,
 .js .art-stage:not(.is-ready) .art-hint,
 .js .art-stage:not(.is-ready) .pass-footer {
 	opacity: 0;
 }
 
 .js .art-stage.is-ready .art-box,
-.js .art-stage.is-ready .art-backdrop,
 .js .art-stage.is-ready .art-hint,
 .js .art-stage.is-ready .pass-footer,
 .plain-header,
@@ -645,12 +709,9 @@ input:focus-visible {
 		animation-duration: 240ms;
 	}
 
-	/* Arriving: the backdrop fades in and the art settles into place. */
-	.js .art-stage.is-ready .art-backdrop {
-		animation: guest-fade 600ms var(--ease-out) both;
-	}
-
+	/* Arriving: the art settles into place, from the bottom it rests on. */
 	.js .art-stage.is-ready .art-box {
+		transform-origin: center bottom;
 		animation: guest-settle 700ms var(--ease-out) both;
 	}
 

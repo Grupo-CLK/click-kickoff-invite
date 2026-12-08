@@ -389,7 +389,8 @@ form.contents {
 	list-style: none;
 }
 
-.pass-tabs a {
+.pass-tabs a,
+.menu-link {
 	display: block;
 	min-width: 2.6rem;
 	padding: 0.45rem 0.9rem;
@@ -525,6 +526,7 @@ form.contents {
 .text-btn:focus-visible,
 .skip:focus-visible,
 .pass-tabs a:focus-visible,
+.menu-link:focus-visible,
 .edit-link:focus-visible,
 input:focus-visible {
 	outline: 3px solid var(--white);
@@ -546,6 +548,13 @@ input:focus-visible {
 	font: 900 0.9rem / 1 var(--font);
 	text-decoration: underline;
 	cursor: pointer;
+}
+
+/* The main menu's choices, one under the other. */
+.menu-links {
+	display: grid;
+	justify-items: center;
+	gap: 0.9rem;
 }
 
 .edit-link {

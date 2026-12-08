@@ -1,0 +1,20 @@
+---
+import PlainScreen from './PlainScreen.astro';
+
+interface Props {
+	fileLabel: string;
+	passHref: string;
+	programHref: string;
+}
+
+const { fileLabel, passHref, programHref } = Astro.props;
+---
+
+<PlainScreen>
+	<p class="eyebrow">{fileLabel}</p>
+	<h1 class="section-title">MENÚ PRINCIPAL</h1>
+	<nav class="menu-links" aria-label="Menú principal">
+		<a class="pill" href={passHref}>MI PASE</a>
+		<a class="pill" href={programHref}>PROGRAMA</a>
+	</nav>
+</PlainScreen>

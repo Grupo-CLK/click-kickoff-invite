@@ -66,4 +66,24 @@ describe('guest screen resolution', () => {
 		assert.equal(screen({ status: 'attending', hasSession: false, step: 'companions', maxCompanions: 2 }), 'pass');
 		assert.equal(screen({ status: 'attending', hasSession: true, step: null, maxCompanions: 2 }), 'pass');
 	});
+
+	it('shows the main menu and the program to an attending guest, with opens left or used up, with or without session', () => {
+		for (const openCount of [0, 3]) {
+			for (const hasSession of [false, true]) {
+				const attending = { status: 'attending', openCount, hasSession, maxCompanions: 2 } as const;
+				assert.equal(screen({ ...attending, step: 'menu' }), 'menu', `${openCount} ${hasSession}`);
+				assert.equal(screen({ ...attending, step: 'program' }), 'program', `${openCount} ${hasSession}`);
+			}
+		}
+	});
+
+	it('keeps the menu and the program for attending guests: other guests get their usual screen', () => {
+		for (const step of ['menu', 'program'] as const) {
+			assert.equal(screen({ status: 'pending', step }), 'envelope', step);
+			assert.equal(screen({ status: 'pending', openCount: 3, step }), 'opens_used_up', step);
+			assert.equal(screen({ status: 'pending', hasSession: true, step }), 'convocatoria', step);
+			assert.equal(screen({ status: 'declined', hasSession: true, step }), 'convocatoria', step);
+			assert.equal(screen({ status: 'standby', hasSession: true, step }), 'standby', step);
+		}
+	});
 });

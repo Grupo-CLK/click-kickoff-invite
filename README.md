@@ -92,7 +92,13 @@ Every admin page must set `export const prerender = false`; a prerendered admin 
 
 ## Guest link
 
-Each guest has a personalized link, `/i/<token>` (the secret token of their invitation). The screens never scroll the page: portrait first, with a landscape layout from about 900 px wide. Event data (date, time, address, dress code) lives in `src/features/event/event-details.ts`; the intro video step stays skipped while `GUEST_VIDEO_URL` there is `null`.
+Each guest has a personalized link, `/i/<token>` (the secret token of their invitation). The screens never scroll the page. Event data (date, time, address, dress code) lives in `src/features/event/event-details.ts`; the intro video step stays skipped while `GUEST_VIDEO_URL` there is `null`.
+
+- **Art screens.** The envelope, the convocatoria and the pass are MKT's exported Figma art (`public/guest/art/*.webp`, one per orientation: vertical when the viewport is portrait, horizontal when landscape), shown whole and undistorted over a blurred, darkened copy of the same art. The interactive parts are real controls placed over the drawn ones in percent of the art (`src/features/guest/art-layout.ts` holds every box): "ABRIR EXPEDIENTE", "SÍ ASISTIRÉ" / "NO PODRÉ ASISTIR", the calendar buttons, and on the pass the person's name (Lato Black, upper case, shrunk to one line) and the QR drawn exactly over the sample one. The art has no text of its own for screen readers, so each screen adds visually hidden text.
+- **Calendar buttons** (`src/features/event/calendar-links.ts`): "Google" opens a Google Calendar template, "Outlook" the Outlook compose deeplink, "Cal" downloads `public/guest/kickoff-2027.ics` (a test keeps it equal to `buildIcs()`). The Figma gives no end time: the 19:00 end in `EVENT_SCHEDULE` is an assumption to be confirmed with Click.
+- **Landscape-only buttons.** "Cerrar Sesión" ends the view session (deletes its row and clears the cookie; an attending guest still gets the pass, A1). "Enviarme mi código QR" has no email provider behind it yet, so for now it downloads that person's QR as an SVG (`GET /i/<token>/qr?pass=<attendeeId>`, 404 unless the invitation is attending and the attendee is its own).
+- **Screens the Figma lacks** (intro, video, companions, declined, standby, opens used up, not found) reuse a crop of the logo and title (`public/guest/art/header.webp`) over the blurred art, in Lato (self-hosted in `public/guest/fonts/`).
+- Forms marked `data-once` refuse a second submit, so a double tap on "Abrir expediente" spends one open.
 
 Flow: envelope, "ABRIR EXPEDIENTE", a short intermediate screen ("Saltar" to skip), the convocatoria, then "SÍ ASISTIRÉ" or "NO PODRÉ ASISTIR". After "Sí" the guest adds companions (when the invitation allows any), then gets the pass, one "INVITACIÓN INDIVIDUAL" per person.
 
@@ -102,4 +108,4 @@ Flow: envelope, "ABRIR EXPEDIENTE", a short intermediate screen ("Saltar" to ski
 - **A3.** An open also starts a 24-hour view session (cookie `__Host-guest_view`, HttpOnly; only its SHA-256 is stored in `guest_view_sessions`). With it the guest can refresh and answer without spending another open. Answering and editing companions need it: without a valid session those requests are refused with 403. Opening the link in another browser needs another open.
 - Companions: full name only (2 to 80 characters), up to the invitation's `max_companions`; adding one to a seated party never exceeds the table's seats (one conditional `INSERT`). They can be removed while the guest is attending.
 - Guest changes are audited with the actor `guest`. Guest routes send `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`, and must not be prerendered.
-- Each pass draws its person's QR code on the server as an inline SVG with `uqr` (error correction M, 4-module quiet zone), encoding that attendee's `qr_code`.
+- Each pass draws its person's QR code on the server as an inline SVG with `uqr` (error correction M, 4-module quiet zone, filling exactly the drawn sample QR), encoding that attendee's `qr_code`.

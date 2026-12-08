@@ -1,0 +1,33 @@
+---
+import { ART_SCREENS, type ArtScreenName } from './art-layout.ts';
+
+interface Props {
+	screen: ArtScreenName;
+	/** A refused action, shown over the top of the art. */
+	error?: string | null;
+}
+
+const { screen, error = null } = Astro.props;
+const { portrait, landscape } = ART_SCREENS[screen];
+const ratio = (image: { width: number; height: number }) => (image.width / image.height).toFixed(6);
+const style = `--ratio-portrait:${ratio(portrait)};--ratio-landscape:${ratio(landscape)}`;
+---
+
+<div class="art-stage" style={style}>
+	<picture class="art-backdrop" aria-hidden="true">
+		<source media="(orientation: landscape)" srcset={landscape.src} />
+		<img src={portrait.src} alt="" />
+	</picture>
+	<div class="art-area">
+		<div class="art-box">
+			<picture>
+				<source media="(orientation: landscape)" srcset={landscape.src} width={landscape.width} height={landscape.height} />
+				<img class="art-img" src={portrait.src} width={portrait.width} height={portrait.height} alt="" draggable="false" fetchpriority="high" />
+			</picture>
+			<slot />
+		</div>
+	</div>
+	<slot name="below" />
+	<slot name="hint" />
+	{error && <p class="art-error" role="alert">{error}</p>}
+</div>

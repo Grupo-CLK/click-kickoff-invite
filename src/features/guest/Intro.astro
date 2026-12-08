@@ -1,4 +1,6 @@
 ---
+import PlainScreen from './PlainScreen.astro';
+
 interface Props {
 	fileLabel: string;
 	guestName: string;
@@ -9,14 +11,16 @@ interface Props {
 const { fileLabel, guestName, nextHref } = Astro.props;
 ---
 
-<section class="intro" aria-labelledby="intro-title" data-auto-advance data-next={nextHref}>
-	<p class="eyebrow">{fileLabel}</p>
-	<h1 id="intro-title" class="intro-title">BIENVENIDO</h1>
-	<p class="intro-name">{guestName}</p>
-	<p class="lead">Tu convocatoria está lista.</p>
-	<div class="progress" aria-hidden="true"><span></span></div>
-	<a class="skip" href={nextHref} data-skip>Saltar</a>
-</section>
+<PlainScreen>
+	<div class="plain-body" data-auto-advance data-next={nextHref}>
+		<p class="eyebrow">{fileLabel}</p>
+		<h1 class="intro-title">BIENVENIDO</h1>
+		<p class="intro-name">{guestName}</p>
+		<p class="lead">Tu convocatoria está lista.</p>
+		<div class="progress" aria-hidden="true"><span></span></div>
+		<a class="skip" href={nextHref} data-skip>Saltar</a>
+	</div>
+</PlainScreen>
 
 <script is:inline>
 	(function () {

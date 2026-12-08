@@ -1,0 +1,16 @@
+---
+import { ART_SCREENS } from './art-layout.ts';
+
+const { portrait, landscape } = ART_SCREENS.convocatoria;
+---
+
+<div class="plain-stage">
+	<picture class="art-backdrop" aria-hidden="true">
+		<source media="(orientation: landscape)" srcset={landscape.src} />
+		<img src={portrait.src} alt="" />
+	</picture>
+	<div class="plain-inner">
+		<img class="plain-header" src="/guest/art/header.webp" width="1000" height="350" alt="Click Seguros · Kick Off 2027" />
+		<div class="plain-body"><slot /></div>
+	</div>
+</div>

@@ -35,6 +35,10 @@ if (invitation && Astro.request.method === 'POST') {
 		Astro.request.headers.get('user-agent'),
 	);
 	if (outcome.ok) {
+		if (outcome.clearSession) {
+			// Same attributes as when it was set: the __Host- prefix makes browsers refuse a cookie line without Secure.
+			Astro.cookies.set(GUEST_VIEW_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
+		}
 		if (outcome.sessionToken) {
 			Astro.cookies.set(GUEST_VIEW_COOKIE, outcome.sessionToken, {
 				httpOnly: true,
@@ -74,12 +78,7 @@ if (!invitation) Astro.response.status = 404;
 if (invitation) Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
-<GuestLayout
-	title={`${EVENT.title} · ${EVENT.officialNotice}`}
-	official={screen === 'envelope' || screen === 'intro'}
-	noticeLabel={EVENT.officialNotice}
-	noticeDate={EVENT.dateLabel}
->
+<GuestLayout title={`${EVENT.title} · ${EVENT.officialNotice}`}>
 	{!invitation && (
 		<Notice
 			kicker="ERROR 404"
@@ -107,7 +106,6 @@ if (invitation) Astro.response.headers.set('Cache-Control', 'no-store');
 	{invitation && screen === 'video' && GUEST_VIDEO_URL && <VideoStep videoUrl={GUEST_VIDEO_URL} nextHref={home} />}
 	{invitation && screen === 'convocatoria' && (
 		<Convocatoria
-			title={EVENT.title}
 			dateLabel={EVENT.dateLabel}
 			time24={EVENT.time24}
 			address={EVENT.address}

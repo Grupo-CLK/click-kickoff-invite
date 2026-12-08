@@ -111,6 +111,15 @@ export async function hasValidViewSession(db: D1Database, invitationId: number, 
 	return session !== null;
 }
 
+/** Deletes the view session behind `token`; a missing, forged or foreign token deletes nothing. */
+export async function endViewSession(db: D1Database, invitationId: number, token: string | undefined): Promise<void> {
+	if (!isValidGuestToken(token)) return;
+	await db
+		.prepare('DELETE FROM guest_view_sessions WHERE token_hash = ? AND invitation_id = ?')
+		.bind(await hashToken(token), invitationId)
+		.run();
+}
+
 export type RespondResult = { ok: true; changed: boolean } | { ok: false; reason: 'not_found' | 'standby' };
 
 /**

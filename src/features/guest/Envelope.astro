@@ -1,4 +1,7 @@
 ---
+import ArtScreen from './ArtScreen.astro';
+import { slotAttrs } from './art-layout.ts';
+
 interface Props {
 	fileLabel: string;
 	guestName: string;
@@ -10,20 +13,12 @@ interface Props {
 const { fileLabel, guestName, opensLeft, maxOpens, error = null } = Astro.props;
 ---
 
-<section class="envelope-screen" aria-labelledby="envelope-title">
-	<div class="envelope">
-		<div class="envelope-flap" aria-hidden="true"></div>
-		<div class="rope rope-v" aria-hidden="true"></div>
-		<div class="rope rope-h" aria-hidden="true"></div>
-		<div class="seal" aria-hidden="true"><span>K</span></div>
-		<p class="stamp" aria-hidden="true">CONFIDENCIAL</p>
-		<h1 id="envelope-title" class="file-label">{fileLabel}</h1>
-		<p class="addressee">Para: <strong>{guestName}</strong></p>
-	</div>
-	{error && <p class="error" role="alert">{error}</p>}
-	<form method="post">
+<ArtScreen screen="expediente" error={error}>
+	<h1 class="sr-only">{fileLabel}</h1>
+	<p class="sr-only">Para: {guestName}. Convocatoria oficial.</p>
+	<form method="post" data-once {...slotAttrs('expediente', 'open', 'fill')}>
 		<input type="hidden" name="intent" value="open" />
-		<button type="submit" class="pill">ABRIR EXPEDIENTE</button>
+		<button type="submit" class="hit" aria-label="Abrir expediente">Abrir expediente</button>
 	</form>
-	<p class="hint">Aperturas disponibles: {opensLeft} de {maxOpens}</p>
-</section>
+	<p slot="hint" class="art-hint">Aperturas disponibles: {opensLeft} de {maxOpens}</p>
+</ArtScreen>

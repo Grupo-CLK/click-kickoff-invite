@@ -1,6 +1,8 @@
 ---
+import ArtScreen from './ArtScreen.astro';
+import { slotAttrs } from './art-layout.ts';
+
 interface Props {
-	title: string;
 	dateLabel: string;
 	time24: string;
 	address: string;
@@ -9,34 +11,15 @@ interface Props {
 	error?: string | null;
 }
 
-const { title, dateLabel, time24, address, guestName, changing, error = null } = Astro.props;
+const { dateLabel, time24, address, guestName, changing, error = null } = Astro.props;
 ---
 
-<section class="convocatoria" aria-labelledby="convocatoria-title">
-	<div class="conv-head">
-		<h1 id="convocatoria-title" class="chrome-title">{title}</h1>
-		<p class="convoked">HAS SIDO CONVOCADO</p>
-		<p class="convoked-name">{guestName}</p>
-	</div>
-	<div class="conv-body">
-	<div class="when">
-		<p class="date">{dateLabel}</p>
-		<p class="clock"><time datetime={time24}>{time24}</time></p>
-	</div>
-	<p class="where">
-		<svg viewBox="0 0 24 24" width="1.4em" height="1.4em" aria-hidden="true" focusable="false">
-			<path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-		</svg>
-		<span>{address}</span>
-	</p>
-	{changing && <p class="note">Respondiste que no podrías asistir. Puedes cambiar tu respuesta.</p>}
-	<form method="post" class="answer" aria-labelledby="challenge">
-		<p id="challenge" class="challenge">¿ACEPTAS EL RETO?</p>
-		{error && <p class="error" role="alert">{error}</p>}
-		<div class="answer-buttons">
-			<button type="submit" name="intent" value="rsvp_yes" class="metal-btn">SÍ ASISTIRÉ</button>
-			<button type="submit" name="intent" value="rsvp_no" class="metal-btn muted">NO PODRÉ ASISTIR</button>
-		</div>
+<ArtScreen screen="convocatoria" error={error}>
+	<h1 class="sr-only">HAS SIDO CONVOCADO</h1>
+	<p class="sr-only">{guestName}. {dateLabel}, <time datetime={time24}>{time24}</time>. {address}</p>
+	<form method="post" data-once class="contents" aria-label="¿Aceptas el reto?">
+		<button type="submit" name="intent" value="rsvp_yes" {...slotAttrs('convocatoria', 'yes', 'hit')} aria-label="Sí asistiré">Sí asistiré</button>
+		<button type="submit" name="intent" value="rsvp_no" {...slotAttrs('convocatoria', 'no', 'hit')} aria-label="No podré asistir">No podré asistir</button>
 	</form>
-	</div>
-</section>
+	{changing && <p slot="hint" class="art-hint">Respondiste que no podrías asistir. Puedes cambiar tu respuesta.</p>}
+</ArtScreen>

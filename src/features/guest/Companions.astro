@@ -1,4 +1,5 @@
 ---
+import PlainScreen from './PlainScreen.astro';
 import { COMPANION_NAME_MAX, COMPANION_NAME_MIN, type PartyMember } from './guest-repository.ts';
 
 interface Props {
@@ -11,12 +12,13 @@ const { companions, maxCompanions, error = null } = Astro.props;
 const hasRoom = companions.length < maxCompanions;
 ---
 
-<section class="companions" aria-labelledby="companions-title">
-	<h1 id="companions-title" class="section-title">TUS ACOMPAÑANTES</h1>
+<PlainScreen>
+	<h1 class="section-title">TUS ACOMPAÑANTES</h1>
 	<p class="lead">
 		Llevas {companions.length} de {maxCompanions}{' '}
 		{maxCompanions === 1 ? 'acompañante permitido' : 'acompañantes permitidos'}.
 	</p>
+	<div class="panel">
 	{companions.length > 0 && (
 		<ul class="roster">
 			{companions.map((companion) => (
@@ -46,13 +48,14 @@ const hasRoom = companions.length < maxCompanions;
 					maxlength={COMPANION_NAME_MAX}
 					autocomplete="off"
 				/>
-				<button type="submit" class="metal-btn compact">AGREGAR</button>
+				<button type="submit" class="pill">AGREGAR</button>
 			</div>
 		</form>
 	) : (
 		<p class="note">Ya agregaste el máximo de acompañantes.</p>
 	)}
+	</div>
 	<form method="post">
 		<button type="submit" name="intent" value="skip_companions" class="pill">VER MI INVITACIÓN</button>
 	</form>
-</section>
+</PlainScreen>

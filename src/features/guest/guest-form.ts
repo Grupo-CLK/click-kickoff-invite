@@ -1,12 +1,12 @@
 import { COMPANION_NAME_MAX, COMPANION_NAME_MIN, type GuestInvitation } from './guest-repository.ts';
-import { addCompanion, hasValidViewSession, openEnvelope, removeCompanion, respondToInvitation } from './guest-repository.ts';
+import { addCompanion, endViewSession, hasValidViewSession, openEnvelope, removeCompanion, respondToInvitation } from './guest-repository.ts';
 import type { GuestStep } from './guest-screens.ts';
 
 export type GuestFormOutcome =
-	| { ok: true; step: GuestStep | null; sessionToken?: string }
+	| { ok: true; step: GuestStep | null; sessionToken?: string; clearSession?: true }
 	| { ok: false; status: 400 | 403 | 404 | 409; message: string };
 
-const GUEST_INTENTS = ['open', 'rsvp_yes', 'rsvp_no', 'add_companion', 'remove_companion', 'skip_companions'] as const;
+const GUEST_INTENTS = ['open', 'rsvp_yes', 'rsvp_no', 'add_companion', 'remove_companion', 'skip_companions', 'end_session'] as const;
 type GuestIntent = (typeof GUEST_INTENTS)[number];
 
 /**
@@ -55,6 +55,12 @@ export async function handleGuestForm(
 	if (form === null) return refuse(400, 'No pudimos leer tu solicitud. Intenta de nuevo.');
 	const intent = intentOf(form);
 	if (intent === null) return refuse(400, 'No reconocemos esa acción.');
+
+	// Leaving needs no session: it ends the one presented and always clears the cookie.
+	if (intent === 'end_session') {
+		await endViewSession(db, invitation.id, sessionToken);
+		return { ok: true, step: null, clearSession: true };
+	}
 
 	const hasSession = await hasValidViewSession(db, invitation.id, sessionToken);
 

@@ -1,4 +1,7 @@
 ---
+import { googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../event/calendar-links.ts';
+import ArtScreen from './ArtScreen.astro';
+import { passNameLabel, passNameWidthEm, slotAttrs } from './art-layout.ts';
 import type { PartyMember } from './guest-repository.ts';
 import { passQrSvg } from './pass-qr.ts';
 
@@ -16,36 +19,54 @@ interface Props {
 }
 
 const { guestToken, party, current, shortDate, time12, dressCodeLabel, address, scanInstruction, companionsHref } = Astro.props;
+const label = passNameLabel(current.fullName);
+const home = `/i/${guestToken}`;
+const hasFooter = party.length > 1 || companionsHref !== null;
 ---
 
-<section class="pass-screen" aria-labelledby="pass-title">
-	{party.length > 1 && (
-		<nav class="pass-tabs" aria-label="Invitaciones de tu grupo">
-			<ul>
-				{party.map((member) => (
-					<li>
-						<a
-							href={member.id === party[0]?.id ? `/i/${guestToken}` : `/i/${guestToken}?pass=${member.id}`}
-							aria-current={member.id === current.id ? 'page' : undefined}
-						>
-							{member.fullName.split(' ')[0]}
-						</a>
-					</li>
-				))}
-			</ul>
-		</nav>
+<ArtScreen screen="pase">
+	<h1 class="sr-only">INVITACIÓN INDIVIDUAL</h1>
+	<p class="sr-only">{shortDate}, {time12}. {dressCodeLabel}. {address}. {scanInstruction}</p>
+	<div {...slotAttrs('pase', 'name', 'pass-name')}>
+		<span class="pass-name-text" style={`--em:${passNameWidthEm(label).toFixed(3)}`}>{label}</span>
+	</div>
+	<div
+		{...slotAttrs('pase', 'qr', 'pass-qr')}
+		role="img"
+		aria-label={`Código QR de acceso de ${current.fullName}`}
+		set:html={passQrSvg(current.qrCode)}
+	/>
+	<a {...slotAttrs('pase', 'google', 'hit')} href={googleCalendarUrl()} target="_blank" rel="noopener noreferrer" aria-label="Agregar a Google Calendar">Google</a>
+	<a {...slotAttrs('pase', 'cal', 'hit')} href={ICS_PATH} download aria-label="Descargar evento para Calendario">Cal</a>
+	<a {...slotAttrs('pase', 'outlook', 'hit')} href={outlookCalendarUrl()} target="_blank" rel="noopener noreferrer" aria-label="Agregar a Outlook">Outlook</a>
+	<a
+		{...slotAttrs('pase', 'send', 'hit')}
+		href={current.id === party[0]?.id ? `${home}/qr` : `${home}/qr?pass=${current.id}`}
+		aria-label="Descargar mi código QR"
+	>Enviarme mi código QR</a>
+	<form method="post" {...slotAttrs('pase', 'close', 'fill')}>
+		<input type="hidden" name="intent" value="end_session" />
+		<button type="submit" class="hit" aria-label="Cerrar sesión">Cerrar sesión</button>
+	</form>
+	{hasFooter && (
+		<div slot="below" class="pass-footer">
+			{party.length > 1 && (
+				<nav class="pass-tabs" aria-label="Invitaciones de tu grupo">
+					<ul>
+						{party.map((member) => (
+							<li>
+								<a
+									href={member.id === party[0]?.id ? home : `${home}?pass=${member.id}`}
+									aria-current={member.id === current.id ? 'page' : undefined}
+								>
+									{member.fullName.split(' ')[0]}
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			)}
+			{companionsHref && <a class="edit-link" href={companionsHref}>Editar acompañantes</a>}
+		</div>
 	)}
-	<article class="pass">
-		<h1 id="pass-title" class="pass-title">INVITACIÓN INDIVIDUAL</h1>
-		<p class="pass-name">{current.fullName}</p>
-		<div class="qr-slot" role="img" aria-label={`Código QR de acceso de ${current.fullName}`} set:html={passQrSvg(current.qrCode)} />
-		<dl class="pass-facts">
-			<div><dt class="sr-only">Fecha</dt><dd class="fact-date">{shortDate}</dd></div>
-			<div><dt class="sr-only">Hora</dt><dd class="fact-time">{time12}</dd></div>
-		</dl>
-		<p class="dress">{dressCodeLabel}</p>
-		<p class="pass-address">{address}</p>
-		<p class="scan">{scanInstruction}</p>
-	</article>
-	{companionsHref && <a class="text-btn edit-link" href={companionsHref}>Editar acompañantes</a>}
-</section>
+</ArtScreen>

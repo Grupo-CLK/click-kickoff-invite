@@ -14,12 +14,12 @@ interface Props {
 const { dateLabel, time24, address, guestName, changing, error = null } = Astro.props;
 ---
 
-<ArtScreen screen="convocatoria" error={error}>
+<ArtScreen screen="convocatoria" next="pase" error={error}>
 	<h1 class="sr-only">HAS SIDO CONVOCADO</h1>
 	<p class="sr-only">{guestName}. {dateLabel}, <time datetime={time24}>{time24}</time>. {address}</p>
 	<form method="post" data-once class="contents" aria-label="¿Aceptas el reto?">
-		<button type="submit" name="intent" value="rsvp_yes" {...slotAttrs('convocatoria', 'yes', 'hit')} aria-label="Sí asistiré">Sí asistiré</button>
-		<button type="submit" name="intent" value="rsvp_no" {...slotAttrs('convocatoria', 'no', 'hit')} aria-label="No podré asistir">No podré asistir</button>
+		<button type="submit" name="intent" value="rsvp_yes" {...slotAttrs('convocatoria', 'yes', 'hit glint')} aria-label="Sí asistiré">Sí asistiré</button>
+		<button type="submit" name="intent" value="rsvp_no" {...slotAttrs('convocatoria', 'no', 'hit glint glint-late')} aria-label="No podré asistir">No podré asistir</button>
 	</form>
 	{changing && <p slot="hint" class="art-hint">Respondiste que no podrías asistir. Puedes cambiar tu respuesta.</p>}
 </ArtScreen>

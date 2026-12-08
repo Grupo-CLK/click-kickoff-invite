@@ -12,7 +12,7 @@ const { companions, maxCompanions, error = null } = Astro.props;
 const hasRoom = companions.length < maxCompanions;
 ---
 
-<PlainScreen>
+<PlainScreen next="pase">
 	<h1 class="section-title">TUS ACOMPAÑANTES</h1>
 	<p class="lead">
 		Llevas {companions.length} de {maxCompanions}{' '}

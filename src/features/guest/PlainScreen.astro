@@ -1,10 +1,18 @@
 ---
-import { ART_SCREENS } from './art-layout.ts';
+import { ART_SCREENS, preloadAttrs, stageStyle, type ArtScreenName } from './art-layout.ts';
 
+interface Props {
+	/** The art screen that usually follows, fetched ahead of time. */
+	next?: ArtScreenName;
+	/** The screen reached by opening the envelope: it starts under the flare the opening ended on. */
+	afterOpening?: boolean;
+}
+
+const { next, afterOpening = false } = Astro.props;
 const { portrait, landscape } = ART_SCREENS.convocatoria;
 ---
 
-<div class="plain-stage">
+<div class="plain-stage" style={afterOpening ? stageStyle('expediente') : undefined} {...(next ? preloadAttrs(next) : {})}>
 	<picture class="art-backdrop" aria-hidden="true">
 		<source media="(orientation: landscape)" srcset={landscape.src} />
 		<img src={portrait.src} alt="" />
@@ -13,4 +21,5 @@ const { portrait, landscape } = ART_SCREENS.convocatoria;
 		<img class="plain-header" src="/guest/art/header.webp" width="1000" height="350" alt="Click Seguros · Kick Off 2027" />
 		<div class="plain-body"><slot /></div>
 	</div>
+	{afterOpening && <div class="flare" aria-hidden="true"></div>}
 </div>

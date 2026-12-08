@@ -5,10 +5,18 @@
  * the Figma metadata and from measuring the drawn buttons on the pixels.
  */
 export type Box = readonly [left: number, top: number, width: number, height: number];
+/** A point in percent of the art image. */
+export type Point = readonly [x: number, y: number];
 export type ArtImage = { src: string; width: number; height: number };
 export type SlotBoxes = { portrait: Box | null; landscape: Box | null };
 
-type ArtScreen = { portrait: ArtImage; landscape: ArtImage; slots: Record<string, SlotBoxes> };
+type ArtScreen = {
+	portrait: ArtImage;
+	landscape: ArtImage;
+	slots: Record<string, SlotBoxes>;
+	/** Where the screen's opening animation pushes in from; the center when omitted. */
+	focus?: { portrait: Point; landscape: Point };
+};
 
 const art = (name: string, width: number, height: number): ArtImage => ({ src: `/guest/art/${name}.webp`, width, height });
 
@@ -20,6 +28,8 @@ export const ART_SCREENS = {
 		slots: {
 			open: { portrait: [16.92, 71.72, 70.43, 11.15], landscape: [31.91, 81.42, 36.34, 14.42] },
 		},
+		// Center of the drawn wax seal, measured on the pixels.
+		focus: { portrait: [50.5, 45.5], landscape: [48.5, 34] },
 	},
 	convocatoria: {
 		portrait: art('convocatoria-vertical', 1170, 1740),
@@ -61,6 +71,37 @@ export function slotAttrs<S extends ArtScreenName>(screen: S, slot: keyof (typeo
 	if (landscape) vars.push(`--ll:${landscape[0]}%`, `--lt:${landscape[1]}%`, `--lw:${landscape[2]}%`, `--lh:${landscape[3]}%`);
 	const only = portrait && landscape ? undefined : portrait ? 'portrait' : 'landscape';
 	return { class: `slot ${className}`.trim(), style: vars.join(';'), 'data-only': only };
+}
+
+const CENTER: Point = [50, 50];
+
+/**
+ * Inline custom properties of a stage: the ratio of each art and, in percent
+ * of it, the point its opening animation pushes in from. `guest.css` picks the
+ * portrait or landscape values.
+ */
+export function stageStyle(screen: ArtScreenName): string {
+	const { portrait, landscape, focus }: ArtScreen = ART_SCREENS[screen];
+	const ratio = (image: ArtImage) => (image.width / image.height).toFixed(6);
+	const [px, py] = focus?.portrait ?? CENTER;
+	const [lx, ly] = focus?.landscape ?? CENTER;
+	return [
+		`--ratio-portrait:${ratio(portrait)}`,
+		`--ratio-landscape:${ratio(landscape)}`,
+		`--focus-px:${px}%`,
+		`--focus-py:${py}%`,
+		`--focus-lx:${lx}%`,
+		`--focus-ly:${ly}%`,
+	].join(';');
+}
+
+/**
+ * Attributes that make the layout script fetch another screen's art ahead of
+ * time, in the orientation the device is in, so the next screen enters at once.
+ */
+export function preloadAttrs(screen: ArtScreenName) {
+	const { portrait, landscape } = ART_SCREENS[screen];
+	return { 'data-preload': portrait.src, 'data-preload-landscape': landscape.src };
 }
 
 /** The name as the pass writes it: upper case, one line, single spaces. */

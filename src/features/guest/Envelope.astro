@@ -13,12 +13,15 @@ interface Props {
 const { fileLabel, guestName, opensLeft, maxOpens, error = null } = Astro.props;
 ---
 
-<ArtScreen screen="expediente" error={error}>
+<ArtScreen screen="expediente" next="convocatoria" error={error}>
 	<h1 class="sr-only">{fileLabel}</h1>
 	<p class="sr-only">Para: {guestName}. Convocatoria oficial.</p>
-	<form method="post" data-once {...slotAttrs('expediente', 'open', 'fill')}>
+	{/* data-open: the layout script plays the opening before the request leaves. */}
+	<form method="post" data-once data-open {...slotAttrs('expediente', 'open', 'fill')}>
 		<input type="hidden" name="intent" value="open" />
-		<button type="submit" class="hit" aria-label="Abrir expediente">Abrir expediente</button>
+		<button type="submit" class="hit glint" aria-label="Abrir expediente">Abrir expediente</button>
 	</form>
+	{/* The next screen opens with this header. */}
+	<span hidden data-preload="/guest/art/header.webp"></span>
 	<p slot="hint" class="art-hint">Aperturas disponibles: {opensLeft} de {maxOpens}</p>
 </ArtScreen>

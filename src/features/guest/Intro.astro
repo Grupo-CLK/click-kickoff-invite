@@ -11,7 +11,7 @@ interface Props {
 const { fileLabel, guestName, nextHref } = Astro.props;
 ---
 
-<PlainScreen>
+<PlainScreen afterOpening>
 	<div class="plain-body" data-auto-advance data-next={nextHref}>
 		<p class="eyebrow">{fileLabel}</p>
 		<h1 class="intro-title">BIENVENIDO</h1>
@@ -34,7 +34,12 @@ const { fileLabel, guestName, nextHref } = Astro.props;
 			return;
 		}
 		setTimeout(function () {
-			location.replace(next);
+			// The screen fades before it leaves, so the next one does not cut in.
+			var inner = document.querySelector('.plain-inner');
+			if (inner) inner.classList.add('is-leaving');
+			setTimeout(function () {
+				location.replace(next);
+			}, 180);
 		}, 4000);
 	})();
 </script>

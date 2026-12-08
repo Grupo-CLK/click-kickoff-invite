@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ART_SCREENS, passNameLabel, passNameWidthEm, type Box } from '../src/features/guest/art-layout.ts';
+import { ART_SCREENS, passNameLabel, passNameWidthEm, preloadAttrs, stageStyle, type Box } from '../src/features/guest/art-layout.ts';
 
 function boxes(): [string, Box][] {
 	const out: [string, Box][] = [];
@@ -32,6 +32,21 @@ describe('art layout', () => {
 				assert.ok(image.width > 0 && image.height > 0);
 			}
 		}
+	});
+
+	it('gives a stage the ratio of each art and the point its opening pushes in from, the wax seal on the envelope', () => {
+		assert.equal(
+			stageStyle('expediente'),
+			'--ratio-portrait:0.672414;--ratio-landscape:1.575677;--focus-px:50.5%;--focus-py:45.5%;--focus-lx:48.5%;--focus-ly:34%',
+		);
+		assert.match(stageStyle('pase'), /--focus-px:50%;--focus-py:50%;--focus-lx:50%;--focus-ly:50%$/);
+	});
+
+	it('names both orientations of the art a screen fetches ahead of time', () => {
+		assert.deepEqual(preloadAttrs('convocatoria'), {
+			'data-preload': '/guest/art/convocatoria-vertical.webp',
+			'data-preload-landscape': '/guest/art/convocatoria-horizontal.webp',
+		});
 	});
 
 	it('writes the pass name upper case on one line, collapsing the spaces', () => {

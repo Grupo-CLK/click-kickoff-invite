@@ -24,6 +24,9 @@
 	--white: #fcfcfc;
 	--muted: #d4d4d4;
 	--font: 'Lato', system-ui, sans-serif;
+	/* Strong curves: entrances and exits ease out, movement on screen eases in and out. */
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 *,
@@ -59,6 +62,21 @@ body {
 }
 
 /* ---- Art screens ---------------------------------------------------------------------------- */
+
+.art-stage,
+.plain-stage {
+	/* Where the envelope opening pushes in from: the wax seal, in percent of the art. */
+	--focus-x: var(--focus-px, 50%);
+	--focus-y: var(--focus-py, 46%);
+}
+
+@media (orientation: landscape) {
+	.art-stage,
+	.plain-stage {
+		--focus-x: var(--focus-lx, 50%);
+		--focus-y: var(--focus-ly, 46%);
+	}
+}
 
 .art-stage {
 	--ratio: var(--ratio-portrait);
@@ -162,7 +180,24 @@ body {
 	color: transparent;
 	font-size: 0;
 	cursor: pointer;
+	overflow: hidden;
 	-webkit-tap-highlight-color: transparent;
+}
+
+/* Press feedback: the drawn button lights up under the finger. Overlay leaves the black around it black. */
+.hit::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: rgb(255 255 255 / 0.22);
+	mix-blend-mode: overlay;
+	opacity: 0;
+	transition: opacity 140ms ease;
+	pointer-events: none;
+}
+
+.hit:active::before {
+	opacity: 1;
 }
 
 .hit:focus-visible {
@@ -181,6 +216,7 @@ form.fill {
 }
 
 form.fill .hit {
+	position: relative;
 	width: 100%;
 	height: 100%;
 }
@@ -549,4 +585,320 @@ input:focus-visible {
 	min-width: 0;
 	padding: 0.65rem 1rem;
 	font-size: 0.9rem;
+}
+
+/* ---- Motion ----------------------------------------------------------------------------------
+   A guest sees these screens a handful of times, so arriving and opening the envelope may be an
+   event. Only transform and opacity change, and the art is never redrawn: the lights over the
+   drawn buttons are blended on top. `.js` is set in the head and `.is-ready` once the art is
+   decoded (layout script), so nothing plays over an empty box. The rules outside the
+   `no-preference` block are short fades, which is also all that reduced motion gets. */
+
+.flare,
+.art-sheen {
+	display: none;
+}
+
+/* Plain selector lists here: `:is()` would take the highest specificity of its arguments and beat
+   the richer entrances below. */
+.js .art-stage:not(.is-ready) .art-box,
+.js .art-stage:not(.is-ready) .art-backdrop,
+.js .art-stage:not(.is-ready) .art-hint,
+.js .art-stage:not(.is-ready) .pass-footer {
+	opacity: 0;
+}
+
+.js .art-stage.is-ready .art-box,
+.js .art-stage.is-ready .art-backdrop,
+.js .art-stage.is-ready .art-hint,
+.js .art-stage.is-ready .pass-footer,
+.plain-header,
+.plain-body > :not(.plain-body) {
+	animation: guest-fade 300ms ease both;
+}
+
+@keyframes guest-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes guest-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* Screen to screen: a short crossfade where the browser supports it; the entrances below play on top. */
+	@view-transition {
+		navigation: auto;
+	}
+
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: 240ms;
+	}
+
+	/* Arriving: the backdrop fades in and the art settles into place. */
+	.js .art-stage.is-ready .art-backdrop {
+		animation: guest-fade 600ms var(--ease-out) both;
+	}
+
+	.js .art-stage.is-ready .art-box {
+		animation: guest-settle 700ms var(--ease-out) both;
+	}
+
+	.js .art-stage.is-ready .art-hint,
+	.js .art-stage.is-ready .pass-footer {
+		animation: guest-fade 500ms var(--ease-out) 350ms both;
+	}
+
+	/* The pass: the person's name rises into its line, then one sheen crosses the card. */
+	.js .art-stage.is-ready .pass-name-text {
+		animation: guest-rise 520ms var(--ease-out) 380ms both;
+	}
+
+	.art-sheen {
+		display: block;
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	.art-sheen::before {
+		content: '';
+		position: absolute;
+		top: -20%;
+		bottom: -20%;
+		left: 0;
+		width: 30%;
+		/* Mid gray, not white: color-dodge then brightens in proportion to the art and black stays black. */
+		background: linear-gradient(100deg, transparent, rgb(105 105 105), transparent);
+		mix-blend-mode: color-dodge;
+		transform: translateX(-140%) skewX(-16deg);
+	}
+
+	.js .art-stage.is-ready .art-sheen::before {
+		/* A sweep is constant motion, so it runs linear; an eased one whips through the visible part. */
+		animation: guest-sweep-wide 1100ms linear 800ms both;
+	}
+
+	/* A glint crosses each drawn button now and then: dodging with a mid gray lights the metal and
+	   the red in proportion and leaves the black around the button black. */
+	.glint::after {
+		content: '';
+		position: absolute;
+		top: -10%;
+		bottom: -10%;
+		left: 0;
+		width: 42%;
+		background: linear-gradient(100deg, transparent, rgb(140 140 140), transparent);
+		mix-blend-mode: color-dodge;
+		transform: translateX(-130%) skewX(-16deg);
+		pointer-events: none;
+	}
+
+	.js .art-stage.is-ready .glint::after {
+		animation: guest-sweep 3.8s linear 1.4s infinite;
+	}
+
+	.js .art-stage.is-ready .glint-late::after {
+		animation-delay: 3.3s;
+	}
+
+	/* "Abrir expediente": the wax seal ignites, the scene pushes in through it and a dark red veil
+	   closes over. The request leaves when the veil is nearly closed (layout script) and the next
+	   screen starts under the same veil and burst, so the change of page is not a cut. */
+	.flare {
+		display: block;
+		position: absolute;
+		inset: 0;
+		z-index: 4;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	.flare::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(circle at var(--focus-x) var(--focus-y), var(--red-deep) 0, #3d0606 38%, var(--ink) 78%);
+		opacity: 0;
+	}
+
+	.flare::after {
+		content: '';
+		position: absolute;
+		top: var(--focus-y);
+		left: var(--focus-x);
+		width: 130vmax;
+		height: 130vmax;
+		margin: -65vmax 0 0 -65vmax;
+		border-radius: 50%;
+		background: radial-gradient(circle, #fff 0, #ffd9cc 6%, var(--red) 20%, rgb(130 0 0 / 0.55) 38%, transparent 62%);
+		opacity: 0;
+		transform: scale(0.2);
+	}
+
+	.js .art-stage.is-ready.is-opening .art-box {
+		transform-origin: var(--focus-x) var(--focus-y);
+		animation: guest-open 720ms var(--ease-in-out) forwards;
+	}
+
+	.js .art-stage.is-ready.is-opening .art-hint {
+		animation: guest-fade-out 160ms ease forwards;
+	}
+
+	.js .art-stage.is-opening .flare::after {
+		animation: guest-burst 620ms var(--ease-out) 80ms forwards;
+	}
+
+	.js .art-stage.is-opening .flare::before {
+		animation: guest-veil 520ms var(--ease-in-out) 180ms forwards;
+	}
+
+	.js .plain-stage .flare::before {
+		animation: guest-veil-out 600ms var(--ease-out) both;
+	}
+
+	.js .plain-stage .flare::after {
+		animation: guest-burst-out 700ms var(--ease-out) both;
+	}
+
+	/* Screens without a design: the header drops in and the lines follow one after another. */
+	.plain-header {
+		animation: guest-drop 600ms var(--ease-out) both;
+	}
+
+	.plain-body > :not(.plain-body) {
+		animation: guest-rise 480ms var(--ease-out) both;
+		animation-delay: calc(160ms + var(--i, 0) * 60ms);
+	}
+
+	.plain-body > :nth-child(2) {
+		--i: 1;
+	}
+	.plain-body > :nth-child(3) {
+		--i: 2;
+	}
+	.plain-body > :nth-child(4) {
+		--i: 3;
+	}
+	.plain-body > :nth-child(5) {
+		--i: 4;
+	}
+	.plain-body > :nth-child(6) {
+		--i: 5;
+	}
+	.plain-body > :nth-child(n + 7) {
+		--i: 6;
+	}
+
+	/* The welcome lands like the stamp on the envelope. */
+	.plain-body > .intro-title {
+		animation-name: guest-stamp;
+		animation-duration: 560ms;
+	}
+
+	.plain-inner.is-leaving {
+		animation: guest-fade-out 180ms ease forwards;
+	}
+
+	@keyframes guest-settle {
+		from {
+			opacity: 0;
+			transform: scale(0.96);
+		}
+	}
+
+	@keyframes guest-rise {
+		from {
+			opacity: 0;
+			transform: translateY(0.6rem);
+		}
+	}
+
+	@keyframes guest-drop {
+		from {
+			opacity: 0;
+			transform: translateY(-0.6rem);
+		}
+	}
+
+	@keyframes guest-stamp {
+		from {
+			opacity: 0;
+			transform: scale(1.3) rotate(-4deg);
+		}
+	}
+
+	/* The glint crosses in the first quarter of the cycle and rests out of sight for the remainder. */
+	@keyframes guest-sweep {
+		0% {
+			transform: translateX(-130%) skewX(-16deg);
+		}
+		24%,
+		100% {
+			transform: translateX(370%) skewX(-16deg);
+		}
+	}
+
+	@keyframes guest-sweep-wide {
+		from {
+			transform: translateX(-140%) skewX(-16deg);
+		}
+		to {
+			transform: translateX(480%) skewX(-16deg);
+		}
+	}
+
+	@keyframes guest-open {
+		0% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		14% {
+			opacity: 1;
+			transform: scale(0.985);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(2);
+		}
+	}
+
+	@keyframes guest-burst {
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+
+	@keyframes guest-veil {
+		to {
+			opacity: 1;
+		}
+	}
+
+	@keyframes guest-burst-out {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(1.25);
+		}
+	}
+
+	@keyframes guest-veil-out {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+		}
+	}
 }

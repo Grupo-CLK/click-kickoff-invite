@@ -158,16 +158,16 @@ body {
 }
 
 /* The scene continued past the art. Each strip is the art's own edge row or column of pixels,
-   stretched outwards and softened, fading into the dark before the screen ends, so a screen of
-   another shape shows no rectangle and no band. They sit behind the art and overlap it a little,
-   which hides the soft rim the blur gives them. */
+   stretched outwards and blurred into a soft glow of the same colors that fades into the dark
+   before the screen ends, so a screen of another shape shows no band and no frame. They sit
+   behind the art and overlap it, which hides the rim the blur gives them. */
 .art-edge {
-	--overlap: 0.75rem;
+	--overlap: 2.5rem;
 	position: absolute;
 	z-index: -1;
 	background-repeat: no-repeat;
 	background-size: 100% 100%;
-	filter: blur(0.4rem);
+	filter: blur(1.25rem);
 	pointer-events: none;
 }
 
@@ -176,7 +176,7 @@ body {
 	bottom: calc(100% - var(--overlap));
 	left: 0;
 	height: 100vh;
-	background-image: linear-gradient(to top, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-y) * 0.92)), var(--edge-top);
+	background-image: linear-gradient(to top, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-y) * 0.85)), var(--edge-top);
 }
 
 .art-edge-bottom {
@@ -192,7 +192,7 @@ body {
 	right: calc(100% - var(--overlap));
 	bottom: 0;
 	width: 100vw;
-	background-image: linear-gradient(to left, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-x) * 0.92)), var(--edge-left);
+	background-image: linear-gradient(to left, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-x) * 0.85)), var(--edge-left);
 }
 
 .art-edge-right {
@@ -200,7 +200,7 @@ body {
 	bottom: 0;
 	left: calc(100% - var(--overlap));
 	width: 100vw;
-	background-image: linear-gradient(to right, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-x) * 0.92)), var(--edge-right);
+	background-image: linear-gradient(to right, transparent var(--overlap), var(--ink) calc(var(--overlap) + var(--room-x) * 0.85)), var(--edge-right);
 }
 
 /* An element over a drawn one: its box comes inline from `slotAttrs` in percent of the art. */
@@ -433,10 +433,10 @@ form.contents {
 	flex: none;
 	width: min(100%, 22rem, 32svh * 2.857);
 	height: auto;
-	/* The crop is a rectangle of the wall: fade its edges into the blurred backdrop. */
-	-webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, #000 78%, transparent);
+	/* The crop is a rectangle of the wall: fade all its edges into the blurred backdrop. */
+	-webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
 	-webkit-mask-composite: source-in;
-	mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, #000 78%, transparent);
+	mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
 	mask-composite: intersect;
 }
 

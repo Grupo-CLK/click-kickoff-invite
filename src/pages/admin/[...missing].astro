@@ -1,0 +1,10 @@
+---
+import NotFound from '../../features/admin-panel/NotFound.astro';
+
+// Any address under /admin that no other page answers.
+export const prerender = false;
+
+Astro.response.status = 404;
+---
+
+<NotFound title="Página no encontrada" body="Esa dirección no existe en el panel." />

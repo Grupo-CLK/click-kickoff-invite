@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../../features/admin-panel/AdminLayout.astro';
+import NotFound from '../../../features/admin-panel/NotFound.astro';
 import { requireAdminUser } from '../../../features/admin-panel/form-fields.ts';
 import { formatDateTime, plural, STATUS_LABELS } from '../../../features/admin-panel/format.ts';
 import { handleInvitationForm, INVITATION_NOTICES, type InvitationIntent } from '../../../features/admin-panel/invitation-form.ts';
@@ -10,25 +11,27 @@ import { listSeatingTables } from '../../../features/seating/seating-repository.
 export const prerender = false;
 
 const id = /^\d{1,9}$/.test(Astro.params.id ?? '') ? Number(Astro.params.id) : null;
-if (id === null) return new Response('Not found', { status: 404 });
 
 let error: string | null = null;
-if (Astro.request.method === 'POST') {
+if (id !== null && Astro.request.method === 'POST') {
 	const outcome = await handleInvitationForm(env.DB, id, await Astro.request.formData(), requireAdminUser(Astro.locals));
 	if (outcome.ok) return Astro.redirect(`/admin/invitations/${id}?done=${outcome.done}`, 303);
 	error = outcome.message;
 	Astro.response.status = outcome.status;
 }
 
-const [invitation, tables] = await Promise.all([getInvitationDetail(env.DB, id), listSeatingTables(env.DB)]);
-if (!invitation) return new Response('Not found', { status: 404 });
+const invitation = id === null ? null : await getInvitationDetail(env.DB, id);
+const tables = invitation ? await listSeatingTables(env.DB) : [];
+if (!invitation) Astro.response.status = 404;
 
 const done = Astro.url.searchParams.get('done');
 const notice = done && done in INVITATION_NOTICES ? INVITATION_NOTICES[done as InvitationIntent] : null;
-const companions = invitation.attendees.filter((attendee) => attendee.role === 'companion').length;
-const guestLink = new URL(`/i/${invitation.token}`, Astro.url.origin).href;
+const companions = invitation ? invitation.attendees.filter((attendee) => attendee.role === 'companion').length : 0;
+const guestLink = invitation ? new URL(`/i/${invitation.token}`, Astro.url.origin).href : '';
 ---
 
+{!invitation && <NotFound title="Invitación no encontrada" body="Esa invitación no existe. Puede que la dirección esté incompleta." />}
+{invitation && (
 <AdminLayout title={invitation.guestName} lede={invitation.email} current="invitations" notice={notice} error={error}>
 	<Fragment slot="head">
 		<p class="eyebrow">
@@ -78,7 +81,7 @@ const guestLink = new URL(`/i/${invitation.token}`, Astro.url.origin).href;
 				{invitation.attendees.map((attendee) => (
 					<li>
 						<span>{attendee.fullName}</span>
-						<span class="muted">{attendee.role === 'host' ? 'Invitado' : 'Acompañante'}</span>
+						<span class="muted nowrap">{attendee.role === 'host' ? 'Invitado' : 'Acompañante'}</span>
 					</li>
 				))}
 			</ul>
@@ -171,3 +174,4 @@ const guestLink = new URL(`/i/${invitation.token}`, Astro.url.origin).href;
 		})();
 	</script>
 </AdminLayout>
+)}

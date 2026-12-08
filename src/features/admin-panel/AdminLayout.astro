@@ -88,7 +88,8 @@ const links = [
 		--paper: #f7f3ef;
 		--surface: #fffdfb;
 		--line: #e4dbd3;
-		--line-strong: #cbbdb1;
+		/* Borders of controls: at least 3:1 against the surfaces they sit on. */
+		--line-strong: #94857a;
 		--accent: #c8102e;
 		--on-accent: #ffffff;
 		--accent-hover: #a50d26;
@@ -130,7 +131,7 @@ const links = [
 			--paper: #171211;
 			--surface: #211a18;
 			--line: #382e2b;
-			--line-strong: #57483f;
+			--line-strong: #857468;
 			--accent: #c8102e;
 			--on-accent: #ffffff;
 			--accent-hover: #a50d26;
@@ -241,6 +242,7 @@ const links = [
 	/* Filter bar */
 	.toolbar { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: end; justify-content: space-between; margin-bottom: var(--s4); }
 	.chips { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
+	.nowrap { white-space: nowrap; }
 	.chips a { display: inline-block; padding: 0.3rem 0.85rem; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: var(--fs-sm); background: var(--surface); }
 	.chips a:hover { border-color: var(--ink-soft); }
 	.chips a[aria-current='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 900; }

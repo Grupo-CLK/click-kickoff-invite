@@ -1,0 +1,44 @@
+---
+// On demand, not prerendered: the admin guard also runs for unknown addresses
+// that look like the panel's, and it refuses prerendered routes.
+export const prerender = false;
+
+Astro.response.status = 404;
+---
+
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Página no encontrada</title>
+		<style>
+			html {
+				color-scheme: light dark;
+				font-family: system-ui, sans-serif;
+			}
+			body {
+				display: grid;
+				min-height: 100vh;
+				margin: 0;
+				place-items: center;
+				padding: 1.5rem;
+				text-align: center;
+			}
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 1.5rem;
+			}
+			p {
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Página no encontrada</h1>
+			<p>Revisa que la dirección esté completa.</p>
+		</main>
+	</body>
+</html>

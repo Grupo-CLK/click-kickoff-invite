@@ -111,10 +111,12 @@
 	.btn-small { min-height: 3rem; }
 
 	/* Camera */
-	.camera { position: relative; width: 100%; min-height: 11rem; height: clamp(11rem, 30vh, 18rem); border-radius: var(--radius); overflow: hidden; background: #0d0a09; color: #f6efea; display: grid; place-items: center; }
+	.camera { position: relative; width: 100%; min-height: 9.5rem; height: clamp(9.5rem, 24vh, 18rem); border-radius: var(--radius); overflow: hidden; background: #0d0a09; color: #f6efea; display: grid; place-items: center; }
 	/* Only the scanning view has a fixed height; a message with a button needs the room it takes. */
 	@media (max-width: 56.24rem) {
-		.scanner:not([data-state='scanning']) .camera { height: auto; }
+		.scanner:not([data-state='scanning']) .camera { height: auto; min-height: 11rem; }
+		/* The decision text of the answer card must fit under the camera on a 640 px phone. */
+		.result .result-arrival, .result .result-detail { font-size: 1rem; line-height: 1.3; }
 	}
 	.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
 	.scanner[data-state='scanning'] .camera video { visibility: visible; }

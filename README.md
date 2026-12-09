@@ -20,7 +20,7 @@ Code is organized as vertical slices under `src/features/<slice>/`; `src/pages/`
 | `npm run dev`               | Starts the local dev server at `localhost:4321`     |
 | `npm run build`             | Builds the Worker to `./dist/`                      |
 | `npm test`                  | Runs the test suite against an in-memory D1         |
-| `npm run admin:password -- <username>` | Generates an admin password (see below) |
+| `npm run admin:password -- <username> [password]` | Generates an admin password, or hashes one you chose (see below) |
 
 ## Cloudflare Workers + D1
 
@@ -55,10 +55,10 @@ Code is organized by feature under `src/features/` (vertical slices); pages unde
 
 Admins sign in at `/admin/login` with a username and password; nothing is configured in the Cloudflare dashboard.
 
-1. Run `npm run admin:password -- <username>` (lowercase letters, digits, `.`, `_` or `-`). It prints a new password once, and the line to add under `ADMINS` in `vars` in `wrangler.jsonc`. Give the password to that person privately.
+1. Run `npm run admin:password -- <username>` (lowercase letters, digits, `.`, `_` or `-`). It prints a new password once, and the line to add under `ADMINS` in `vars` in `wrangler.jsonc`. Give the password to that person privately. To use a password you chose, add it as a second argument (in quotes if it has spaces): the script prints only the line with its hash. Upper and lower case and outer spaces do not count in a password, and a password typed as an argument stays in the shell history.
 2. Merge to `main`; the deploy picks it up. To remove an admin, delete their line; to change a password, replace the line. Either way their open sessions stop working at once.
 
-- Only password hashes are in the repository. Because the repository is public, passwords are generated (100 random bits each) and never chosen by people; sign-in refuses any password not in the generated shape.
+- Only password hashes are in the repository. Because the repository is public, anyone can test guesses against a hash on their own computer. A generated password (100 random bits) cannot be found that way. `npm run admin:password -- <username> <password>` hashes a password you chose instead, and that one is only as safe as it is hard to guess: a name, a date or a common word is found at once, and with it the panel and the guest list.
 - A session lasts 12 hours in an HttpOnly, Secure cookie; D1 stores only a hash of its token. Five failed sign-ins from one address within 15 minutes block that address until the window passes.
 - Every change is audited with the admin's username, including signing in and out.
 - With no accounts configured nobody can sign in, except under `astro dev`, where the panel opens as `dev`.

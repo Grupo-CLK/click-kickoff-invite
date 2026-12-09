@@ -32,10 +32,30 @@ describe('admin passwords', () => {
 		assert.notEqual(await hashPassword(password), await hashPassword(password));
 	});
 
-	it('refuses a password that was not generated, even when a hash for it was configured by hand', async () => {
-		const weak = '12345';
+	it('accepts a password chosen by a person against its own hash, forgiving case and outer spaces, and refuses any other', async () => {
+		const chosen = 'Mi Clave 2026';
+		const hash = await hashPassword(chosen);
 
-		assert.equal(await verifyPassword(weak, await hashPassword(weak)), false);
+		assert.equal(hash.includes(chosen), false);
+		assert.equal(await verifyPassword(chosen, hash), true);
+		assert.equal(await verifyPassword('  mi clave 2026 ', hash), true);
+		assert.equal(await verifyPassword('mi clave 2027', hash), false);
+		assert.equal(await verifyPassword('miclave2026', hash), false);
+		assert.equal(await verifyPassword(generatePassword(), hash), false);
+	});
+
+	it('matches an accented password in either Unicode form, so the keyboard that typed it does not matter', async () => {
+		const composed = 'contrase\u00f1a segura';
+		const decomposed = 'contrasen\u0303a segura';
+
+		assert.notEqual(composed, decomposed);
+		assert.equal(await verifyPassword(decomposed, await hashPassword(composed)), true);
+		assert.equal(await verifyPassword(composed, await hashPassword(decomposed)), true);
+	});
+
+	it('never accepts an empty password, even against a hash made from one', async () => {
+		assert.equal(await verifyPassword('', await hashPassword('')), false);
+		assert.equal(await verifyPassword('   ', await hashPassword('   ')), false);
 	});
 
 	it('refuses everything against a malformed stored hash', async () => {
@@ -267,11 +287,24 @@ describe('admin:password script', () => {
 		assert.equal(stdout.split(password).length - 1, 1);
 	});
 
-	it('refuses an invalid username with its usage and exit code 1', async () => {
-		await assert.rejects(run(process.execPath, [script, 'Bad Name']), (error: { code?: number; stderr?: string }) => {
-			assert.equal(error.code, 1);
-			assert.match(error.stderr ?? '', /Usage: npm run admin:password -- <username>/);
-			return true;
-		});
+	it('hashes a password given as the second argument, without printing it, and warns that a chosen password can be guessed', async () => {
+		const chosen = 'mi-clave-2026';
+		const { stdout } = await run(process.execPath, [script, 'carla', chosen]);
+
+		const entry = stdout.match(/^ {4}"carla": "(sha256\$[^"]+)"$/m)?.[1];
+		assert.ok(entry, stdout);
+		assert.equal(await verifyPassword(chosen, entry), true);
+		assert.equal(stdout.includes(chosen), false);
+		assert.match(stdout, /public/);
+	});
+
+	it('refuses an invalid username, an empty chosen password or a password split into several arguments, with its usage and exit code 1', async () => {
+		for (const args of [['Bad Name'], ['carla', '   '], ['carla', ''], ['carla', 'mi', 'clave']]) {
+			await assert.rejects(run(process.execPath, [script, ...args]), (error: { code?: number; stderr?: string }) => {
+				assert.equal(error.code, 1);
+				assert.match(error.stderr ?? '', /Usage: npm run admin:password -- <username> \[password\]/);
+				return true;
+			});
+		}
 	});
 });

@@ -16,11 +16,14 @@
 		}
 	],
 	// Admin panel accounts: username → password hash. Create one with
-	// `npm run admin:password -- <username>`, which prints the password once.
-	// Only hashes go here, never passwords. Deleting a line signs that admin out.
+	// `npm run admin:password -- <username>`, which prints a generated password
+	// once, or `npm run admin:password -- <username> <password>` to hash one you
+	// chose. Only hashes go here, never passwords. This repository is public: a
+	// chosen password that is easy to guess can be found from its hash.
+	// Deleting a line signs that admin out.
 	"vars": {
 		"ADMINS": {
-			"angel": "sha256$cAGyBjUv4bTwPhTyrZXgAQ$vvDZirx3vKb1YiF9AhJrNn615H2cL9IDb2zjr5zt--g"
+			"angel": "sha256$hPfE-mrGnkbr7oHd4VZUIw$qL59CUbIYi86Zhy-vosNLU_QOYBM7Gs8T7R5npXrcO0"
 		}
 	},
 	"observability": {

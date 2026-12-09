@@ -83,7 +83,7 @@ Every admin page must set `export const prerender = false`; a prerendered admin 
 - Each person has their own QR; scanning the host does not register the companions. A companion without a pass is registered with the «Registrar» button next to their name in the group list.
 - **Undo a test scan** with «Deshacer llegada» on the card, or on the person's row in the invitation page (`/admin/invitations/<id>`), which also registers an arrival by hand. After an undo the same QR stays blocked while it is in view and for 5 seconds after, so move the camera away before scanning it again.
 - «Buscar al invitado» under the card is a plain search on the guest list, for a pass that will not scan.
-- «Probar voz» speaks a sample and shows which voice the phone uses; «Sonido» mutes the voice only (the tones stay, and the choice is remembered on that device).
+- «Probar voz» speaks a sample and shows which voice the phone uses; «Voz» mutes the voice only (the tones stay, and the choice is remembered on that device).
 
 How it works:
 

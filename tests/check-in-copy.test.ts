@@ -4,6 +4,7 @@ import { scanResponseFor, undoResponseFor } from '../src/features/admin-panel/ch
 import { formatDateTime, formatTime } from '../src/features/admin-panel/format.ts';
 import type { CheckInResult, DoorPartyMember, DoorPerson } from '../src/features/check-in/check-in-types.ts';
 import { spokenName, spokenText, tablePhrase } from '../src/features/check-in/spoken-text.ts';
+import { announcementFor } from '../src/features/check-in/client/announce.ts';
 
 function person(over: Partial<DoorPerson> = {}): DoorPerson {
 	return {
@@ -60,7 +61,9 @@ describe('spoken text', () => {
 	it('phrases the table, the table without the word Mesa, and the missing table', () => {
 		assert.equal(tablePhrase('Mesa 4'), 'Tu mesa es la Mesa 4.');
 		assert.equal(tablePhrase('mesa VIP'), 'Tu mesa es la mesa VIP.');
-		assert.equal(tablePhrase('Terraza'), 'Tu mesa es la mesa Terraza.');
+		assert.equal(tablePhrase('Terraza'), 'Tu mesa es Terraza.');
+		assert.equal(tablePhrase('VIP-3'), 'Tu mesa es VIP-3.');
+		assert.equal(tablePhrase('4'), 'Tu mesa es 4.');
 		assert.equal(tablePhrase(null), 'Pasa con el personal de registro para que te asignen tu mesa.');
 	});
 });
@@ -183,5 +186,22 @@ describe('door answers', () => {
 		const name = 'Ana '.repeat(40).trim();
 		const response = scanResponseFor({ outcome: 'admitted', person: person({ fullName: name }), party: alone });
 		assert.equal(response.person?.fullName, name);
+	});
+});
+
+describe('screen reader announcement', () => {
+	const base = { notes: [], speech: null, canUndo: false, party: [], canRegisterParty: false };
+
+	it('says the title, the name and the table line in one line', () => {
+		const line = announcementFor({
+			...base, outcome: 'admitted', tone: 'ok', title: 'Invitación válida', detail: null,
+			person: { attendeeId: 1, invitationId: 1, fullName: 'Carlos Mercado', roleLine: 'Invitado', tableLine: 'Mesa: Mesa 4', arrivalLine: null },
+		});
+		assert.deepEqual(line, { channel: 'status', text: 'Invitación válida. Carlos Mercado. Mesa: Mesa 4.' });
+	});
+
+	it('uses the alert region for the bad tone and leaves out what is missing', () => {
+		const line = announcementFor({ ...base, outcome: 'unknown', tone: 'bad', title: 'Código no válido', detail: null, person: null });
+		assert.deepEqual(line, { channel: 'alert', text: 'Código no válido.' });
 	});
 });

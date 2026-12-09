@@ -53,5 +53,5 @@ function shortenName(words: string[]): string[] {
 export function tablePhrase(tableName: string | null): string {
 	const name = tableName === null ? '' : spokenText(tableName);
 	if (name === '') return NO_TABLE_SENTENCE;
-	return /^mesa\b/i.test(name) ? `Tu mesa es la ${name}.` : `Tu mesa es la mesa ${name}.`;
+	return /^mesa\b/i.test(name) ? `Tu mesa es la ${name}.` : `Tu mesa es ${name}.`;
 }

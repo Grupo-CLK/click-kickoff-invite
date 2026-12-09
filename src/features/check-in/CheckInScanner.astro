@@ -5,7 +5,10 @@
 ---
 
 <section class="scanner" data-state="idle" aria-label="Escáner de la puerta">
-	<div class="result" id="scanner-result" data-tone="neutral" role="status" aria-live="polite">
+	<div class="sr-only" id="scanner-announce-status" role="status" aria-live="polite"></div>
+	<div class="sr-only" id="scanner-announce-alert" role="alert" aria-live="assertive"></div>
+
+	<div class="result" id="scanner-result" data-tone="neutral">
 		<p class="result-icon" id="result-icon" aria-hidden="true">·</p>
 		<h2 class="result-title" id="result-title" tabindex="-1">Esperando el primer pase</h2>
 		<p class="result-name" id="result-name" hidden></p>
@@ -58,7 +61,7 @@
 	</div>
 
 	<div class="controls" role="group" aria-label="Controles del escáner">
-		<button type="button" class="btn" id="scanner-mute" aria-pressed="false">Sonido: activado</button>
+		<button type="button" class="btn" id="scanner-mute" aria-pressed="false">Voz: activada</button>
 		<button type="button" class="btn" id="scanner-test-voice">Probar voz</button>
 		<button type="button" class="btn" id="scanner-torch" hidden aria-pressed="false">Linterna</button>
 		<p class="help voice-hint">¿No se oye? Sube el volumen y revisa el interruptor de silencio.</p>
@@ -128,6 +131,7 @@
 	.result-icon { font-size: 2.5rem; line-height: 1; font-weight: 900; }
 	.result-title { font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1.15; }
 	.result-title:focus-visible { outline-offset: 4px; }
+	.result-title, .result-name, .result-role, .result-table, .result-detail, .result-notes li { overflow-wrap: anywhere; }
 	.result-name { font-size: clamp(1.75rem, 8.5vw, 2.5rem); line-height: 1.1; font-weight: 900; }
 	.result-table { font-size: clamp(1.75rem, 8.5vw, 2.5rem); line-height: 1.1; font-weight: 900; }
 	.result-role, .result-arrival, .result-detail { font-size: var(--fs-lg); }

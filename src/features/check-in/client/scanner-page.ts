@@ -14,7 +14,7 @@ const CHECKING_DELAY_MS = 300;
 const AWAY_MS = 1500;
 const MAX_CODE_LENGTH = 64;
 const TEST_SPEECH = 'Te damos la bienvenida al Kick Off 2027, María Fernanda López. Tu mesa es la Mesa 4.';
-const VOICE_OFF = 'Activa el sonido para probar la voz.';
+const VOICE_OFF = 'Activa la voz para probarla.';
 const NO_SPANISH_VOICE = 'Este teléfono no tiene voz en español. Se usará la voz predeterminada.';
 
 type PageState = 'idle' | 'requesting' | 'scanning' | CameraFailure | 'broken';
@@ -62,7 +62,7 @@ function setState(next: PageState): void {
 
 function renderMute(): void {
 	const muted = voice.isMuted();
-	muteButton.textContent = muted ? 'Sonido: desactivado' : 'Sonido: activado';
+	muteButton.textContent = muted ? 'Voz: desactivada' : 'Voz: activada';
 	muteButton.setAttribute('aria-pressed', String(muted));
 }
 
@@ -81,6 +81,8 @@ async function send(form: FormData, code: string | null): Promise<void> {
 	try {
 		const { response, failure } = await postAction(form);
 		clearTimeout(checking);
+		// Reads dropped while this request was in flight never reached the filter; the pass may still be in view.
+		if (code !== null) dedupe.touch(code);
 		// A pass still in front of the camera must not be sent again in a loop; a rescan works once it was pulled away.
 		if (failure !== null && code !== null) dedupe.forgetWhenAway(code, AWAY_MS);
 		if (failure === null && code !== null && response.person) shown = { code, attendeeId: response.person.attendeeId };
@@ -96,8 +98,8 @@ async function send(form: FormData, code: string | null): Promise<void> {
 
 function showResponse(response: ScanResponse, options: { loginLink: boolean }): void {
 	view.render(response, options);
+	// An answer with nothing to say never cuts a welcome that is still being spoken.
 	if (response.speech) voice.speak(response.speech);
-	else voice.cancel();
 	feedback.play(response.tone);
 }
 
@@ -167,6 +169,9 @@ async function start(): Promise<void> {
 		camera = null;
 		setState('busy');
 	});
+	// A new camera starts with the torch off.
+	torchOn = false;
+	torchButton.setAttribute('aria-pressed', 'false');
 	torchButton.hidden = !camera.hasTorch;
 	try {
 		decoder ??= await createDecoder();

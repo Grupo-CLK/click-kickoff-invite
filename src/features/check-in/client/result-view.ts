@@ -1,4 +1,5 @@
 import type { ScanResponse, ScanTone } from '../check-in-types.ts';
+import { announcementFor } from './announce.ts';
 
 const ICONS: Record<ScanTone, string> = { ok: '✓', warn: '!', bad: '✕', neutral: 'i' };
 
@@ -42,6 +43,7 @@ export function createResultView(): ResultView {
 	const search = byId('result-search');
 	const partyRow = byId<HTMLTemplateElement>('party-row');
 	const noteItem = byId<HTMLTemplateElement>('note-item');
+	const regions = { status: byId('scanner-announce-status'), alert: byId('scanner-announce-alert') };
 	let handler: (action: CardAction) => void = () => {};
 	let current: { attendeeId: number; invitationId: number } | null = null;
 
@@ -55,12 +57,19 @@ export function createResultView(): ResultView {
 		handler({ kind: 'register', attendeeId: Number(row.dataset.attendeeId), invitationId: Number(row.dataset.invitationId) });
 	});
 
+	/** One line into the right hidden live region; a fresh node makes a repeated line be read again. */
+	function announce(response: ScanResponse): void {
+		const { channel, text } = announcementFor(response);
+		const line = document.createElement('span');
+		line.textContent = text;
+		regions.status.replaceChildren();
+		regions.alert.replaceChildren();
+		regions[channel].replaceChildren(line);
+	}
+
 	function paint(tone: ScanTone, checking: boolean): void {
 		card.dataset.tone = tone;
 		card.dataset.checking = String(checking);
-		// A refusal interrupts; everything else waits its turn.
-		card.setAttribute('role', tone === 'bad' ? 'alert' : 'status');
-		card.setAttribute('aria-live', tone === 'bad' ? 'assertive' : 'polite');
 		icon.textContent = checking ? '' : ICONS[tone];
 		card.dataset.fresh = 'false';
 		void card.offsetWidth;
@@ -115,6 +124,7 @@ export function createResultView(): ResultView {
 			if (person) open.href = `/admin/invitations/${Number(person.invitationId)}`;
 			login.hidden = !options.loginLink;
 			search.hidden = response.outcome !== 'unknown';
+			announce(response);
 		},
 		focusHeading() {
 			title.focus();

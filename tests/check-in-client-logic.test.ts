@@ -72,6 +72,27 @@ describe('scanner duplicate filter', () => {
 		assert.equal(dedupe.accept('B'), true);
 	});
 
+	it('refreshes the last-seen time when an answer arrives, so a slow answer does not repeat the post', () => {
+		const c = clock();
+		const dedupe = createDedupe(5000, c.now);
+		assert.equal(dedupe.accept('A'), true);
+		// The request takes 7 s; reads that arrive meanwhile are dropped before the filter.
+		c.advance(7000);
+		dedupe.touch('A');
+		c.advance(2000);
+		assert.equal(dedupe.accept('A'), false, '9 s after the first read but 2 s after the answer');
+		c.advance(5000);
+		assert.equal(dedupe.accept('A'), true, 'out of view for the whole window');
+	});
+
+	it('does not remember a text that was never read when touched', () => {
+		const c = clock();
+		const dedupe = createDedupe(5000, c.now);
+		dedupe.touch('A');
+		assert.equal(dedupe.size(), 0);
+		assert.equal(dedupe.accept('A'), true);
+	});
+
 	it('prunes entries older than the window', () => {
 		const c = clock();
 		const dedupe = createDedupe(5000, c.now);

@@ -3,6 +3,12 @@
 export type Dedupe = {
 	/** True when the text should be sent; false while the same text is still in view. */
 	accept(text: string): boolean;
+	/**
+	 * Restarts the timer of a text that is already remembered, when its answer
+	 * arrives: reads dropped while the request was in flight never reached the
+	 * filter, so a slow answer with the pass still in view must not post it again.
+	 */
+	touch(text: string): void;
 	/** Lets the text through again at once. */
 	forget(text: string): void;
 	/**
@@ -44,6 +50,9 @@ export function createDedupe(windowMs: number, now: () => number = Date.now): De
 			const recent = lastSeen.has(text);
 			lastSeen.set(text, time);
 			return !recent;
+		},
+		touch(text) {
+			if (lastSeen.has(text)) lastSeen.set(text, now());
 		},
 		forget(text) {
 			lastSeen.delete(text);

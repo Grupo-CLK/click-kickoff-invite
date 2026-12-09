@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { parseAdminAccounts } from '../../features/admin-auth/admin-accounts.ts';
 import { SESSION_COOKIE, SESSION_HOURS } from '../../features/admin-auth/admin-sessions.ts';
+import { sessionCookie } from '../../features/http/session-cookie.ts';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
 import { handleLoginForm, readLoginForm } from '../../features/admin-panel/login-form.ts';
 
@@ -19,13 +20,7 @@ let error: string | null = null;
 if (Astro.request.method === 'POST') {
 	const outcome = await handleLoginForm(env.DB, parseAdminAccounts(env.ADMINS), await readLoginForm(Astro.request), clientAddress());
 	if (outcome.ok) {
-		Astro.cookies.set(SESSION_COOKIE, outcome.token, {
-			httpOnly: true,
-			secure: true,
-			sameSite: 'lax',
-			path: '/',
-			maxAge: SESSION_HOURS * 60 * 60,
-		});
+		Astro.cookies.set(SESSION_COOKIE, outcome.token, sessionCookie(SESSION_HOURS * 60 * 60));
 		return Astro.redirect('/admin', 303);
 	}
 	error = outcome.message;

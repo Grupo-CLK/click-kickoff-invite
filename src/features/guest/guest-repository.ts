@@ -1,15 +1,13 @@
-import { auditIfChangedStatement, auditIfInsertedStatement, changedRows, NOW_SQL } from '../audit/audit-log.ts';
-import { encodeBase64url } from '../admin-auth/passwords.ts';
+import { auditIfChangedStatement, auditIfInsertedStatement, GUEST_ACTOR } from '../audit/audit-log.ts';
+import { changedRows, NOW_SQL } from '../db/d1.ts';
 import {
 	type InvitationStatus,
 	MAX_ENVELOPE_OPENS,
 	setInvitationStatus,
 } from '../invitations/invitation-repository.ts';
-import { generateSecretToken } from '../invitations/tokens.ts';
-import { isValidGuestToken } from './guest-routes.ts';
+import { generateSecretToken, hashSecretToken, isSecretToken } from '../secrets/secret-token.ts';
 
 export const GUEST_VIEW_HOURS = 24;
-export const GUEST_ACTOR = 'guest';
 export const COMPANION_NAME_MIN = 2;
 export const COMPANION_NAME_MAX = 80;
 const USER_AGENT_MAX = 300;
@@ -21,19 +19,9 @@ export type GuestInvitation = {
 	status: InvitationStatus;
 	openCount: number;
 	maxCompanions: number;
-	seatingTableId: number | null;
 };
 
 export type PartyMember = { id: number; role: 'host' | 'companion'; fullName: string; qrCode: string };
-
-/**
- * Name of the cookie that holds the view session of one invitation. It carries
- * the invitation id so two links opened in the same browser keep separate
- * sessions instead of overwriting each other's.
- */
-export function guestViewCookieName(invitationId: number): string {
-	return `__Host-guest_view_${invitationId}`;
-}
 
 /** An attendee id taken from a request: a plain positive number of at most nine digits, or null. */
 export function parseAttendeeId(value: string | null | undefined): number | null {
@@ -42,10 +30,10 @@ export function parseAttendeeId(value: string | null | undefined): number | null
 }
 
 export async function findInvitationByToken(db: D1Database, token: string | undefined): Promise<GuestInvitation | null> {
-	if (!isValidGuestToken(token)) return null;
+	if (!isSecretToken(token)) return null;
 	const row = await db
 		.prepare(
-			`SELECT id, token, guest_name, status, open_count, max_companions, seating_table_id
+			`SELECT id, token, guest_name, status, open_count, max_companions
 			 FROM invitations WHERE token = ?`,
 		)
 		.bind(token)
@@ -56,7 +44,6 @@ export async function findInvitationByToken(db: D1Database, token: string | unde
 			status: InvitationStatus;
 			open_count: number;
 			max_companions: number;
-			seating_table_id: number | null;
 		}>();
 	if (!row) return null;
 	return {
@@ -66,7 +53,6 @@ export async function findInvitationByToken(db: D1Database, token: string | unde
 		status: row.status,
 		openCount: row.open_count,
 		maxCompanions: row.max_companions,
-		seatingTableId: row.seating_table_id,
 	};
 }
 
@@ -94,7 +80,7 @@ export async function openEnvelope(db: D1Database, invitationId: number, userAge
 		db.prepare(
 			`INSERT INTO guest_view_sessions (token_hash, invitation_id, expires_at)
 			 SELECT ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?) WHERE changes() = 1`,
-		).bind(await hashToken(sessionToken), invitationId, `+${GUEST_VIEW_HOURS} hours`),
+		).bind(await hashSecretToken(sessionToken), invitationId, `+${GUEST_VIEW_HOURS} hours`),
 		auditIfChangedStatement(db, {
 			actor: GUEST_ACTOR,
 			action: 'invitation.envelope_opened',
@@ -114,23 +100,23 @@ export async function openEnvelope(db: D1Database, invitationId: number, userAge
 
 /** Whether `token` is an unexpired view session of this invitation. */
 export async function hasValidViewSession(db: D1Database, invitationId: number, token: string | undefined): Promise<boolean> {
-	if (!isValidGuestToken(token)) return false;
+	if (!isSecretToken(token)) return false;
 	const session = await db
 		.prepare(
 			`SELECT 1 AS found FROM guest_view_sessions
 			 WHERE token_hash = ? AND invitation_id = ? AND expires_at > ${NOW_SQL}`,
 		)
-		.bind(await hashToken(token), invitationId)
+		.bind(await hashSecretToken(token), invitationId)
 		.first();
 	return session !== null;
 }
 
 /** Deletes the view session behind `token`; a missing, forged or foreign token deletes nothing. */
 export async function endViewSession(db: D1Database, invitationId: number, token: string | undefined): Promise<void> {
-	if (!isValidGuestToken(token)) return;
+	if (!isSecretToken(token)) return;
 	await db
 		.prepare('DELETE FROM guest_view_sessions WHERE token_hash = ? AND invitation_id = ?')
-		.bind(await hashToken(token), invitationId)
+		.bind(await hashSecretToken(token), invitationId)
 		.run();
 }
 
@@ -183,6 +169,10 @@ export function normalizeCompanionName(value: string): string | null {
  * attending, below its `max_companions`, and, when seated, its table must
  * still have a free seat. Two companions added at the same time cannot pass
  * either limit.
+ *
+ * The seat count here repeats `SEATS_TAKEN_SQL` in seating-repository.ts: a
+ * seat is an attendee of an invitation assigned to the table. Change both and
+ * the `assignInvitationToTable` query together.
  */
 export async function addCompanion(db: D1Database, invitationId: number, fullName: string): Promise<AddCompanionResult> {
 	const name = normalizeCompanionName(fullName);
@@ -257,8 +247,4 @@ export async function listParty(db: D1Database, invitationId: number): Promise<P
 		.bind(invitationId)
 		.all<{ id: number; role: 'host' | 'companion'; full_name: string; qr_code: string }>();
 	return results.map((row) => ({ id: row.id, role: row.role, fullName: row.full_name, qrCode: row.qr_code }));
-}
-
-async function hashToken(token: string): Promise<string> {
-	return encodeBase64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))));
 }

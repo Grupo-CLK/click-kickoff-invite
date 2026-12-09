@@ -32,3 +32,17 @@ export function requireAdminUser(locals: { adminUser?: string }): string {
 	if (!locals.adminUser) throw new Error('Admin identity missing: the admin middleware did not run');
 	return locals.adminUser;
 }
+
+/** The notice for a `?done=` value, only when it is one of the notices' own keys. */
+export function noticeFor(notices: Record<string, string>, done: string | null | undefined): string | null {
+	return done && Object.hasOwn(notices, done) ? notices[done] : null;
+}
+
+/** The request body as a form, or null when it is not one (wrong content type or a broken body). */
+export async function readForm(request: Request): Promise<FormData | null> {
+	try {
+		return await request.formData();
+	} catch {
+		return null;
+	}
+}

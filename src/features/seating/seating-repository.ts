@@ -1,4 +1,5 @@
-import { auditIfChangedStatement, auditIfInsertedStatement, changedRows, NOW_SQL } from '../audit/audit-log.ts';
+import { auditIfChangedStatement, auditIfInsertedStatement } from '../audit/audit-log.ts';
+import { changedRows, NOW_SQL } from '../db/d1.ts';
 
 export type SeatingTable = {
 	id: number;
@@ -10,7 +11,12 @@ export type SeatingTable = {
 
 export type SeatingResult<Reason extends string> = { ok: true } | { ok: false; reason: Reason };
 
-/** People seated at a table: every attendee of every invitation assigned to it. */
+/**
+ * People seated at a table: every attendee of every invitation assigned to it.
+ * A seat is an attendee of an invitation assigned to the table; change this,
+ * `addCompanion` in guest-repository.ts and the `assignInvitationToTable`
+ * query together.
+ */
 const SEATS_TAKEN_SQL = `(SELECT COUNT(*) FROM attendees a JOIN invitations i ON i.id = a.invitation_id
 	WHERE i.seating_table_id = seating_tables.id)`;
 
@@ -136,7 +142,9 @@ export async function assignInvitationToTable(
 	return { ok: false, reason: 'over_capacity' };
 }
 
-export async function unassignInvitation(db: D1Database, invitationId: number, actor: string): Promise<boolean> {
+export type UnassignResult = { ok: true } | { ok: false; reason: 'not_found' | 'not_seated' };
+
+export async function unassignInvitation(db: D1Database, invitationId: number, actor: string): Promise<UnassignResult> {
 	const results = await db.batch([
 		db.prepare(
 			`UPDATE invitations SET seating_table_id = NULL, updated_at = ${NOW_SQL}
@@ -149,7 +157,9 @@ export async function unassignInvitation(db: D1Database, invitationId: number, a
 			entityId: invitationId,
 		}),
 	]);
-	return changedRows(results, 0);
+	if (changedRows(results, 0)) return { ok: true };
+	const invitation = await db.prepare('SELECT 1 AS found FROM invitations WHERE id = ?').bind(invitationId).first<{ found: number }>();
+	return { ok: false, reason: invitation ? 'not_seated' : 'not_found' };
 }
 
 async function tableExists(db: D1Database, tableId: number): Promise<boolean> {

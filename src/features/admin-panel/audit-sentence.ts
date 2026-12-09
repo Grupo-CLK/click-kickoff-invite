@@ -1,4 +1,4 @@
-import type { AuditRecord } from '../audit/audit-log.ts';
+import { type AuditRecord, GUEST_ACTOR } from '../audit/audit-log.ts';
 import { isInvitationStatus } from '../invitations/invitation-repository.ts';
 import { STATUS_LABELS } from './format.ts';
 
@@ -70,7 +70,7 @@ export function describeAuditRecord(record: AuditRecord, lookups: AuditLookups =
 
 /** Who did it: the guest acts through their personal link under a fixed actor name. */
 export function describeActor(actor: string): string {
-	return actor === 'guest' ? 'El invitado' : actor;
+	return actor === GUEST_ACTOR ? 'El invitado' : actor;
 }
 
 /** The record an entry is about, with a link to its page when it has one. */

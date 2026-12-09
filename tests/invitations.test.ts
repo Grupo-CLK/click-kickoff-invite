@@ -54,6 +54,18 @@ describe('invitations', () => {
 		assert.deepEqual(await auditActions(t.db), ['invitation.status_changed']);
 	});
 
+	it('keeps the response time and writes no audit row when the current status is saved again', async () => {
+		const id = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com' });
+		await setInvitationStatus(t.db, id, 'attending', admin);
+		await t.db.prepare("UPDATE invitations SET responded_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(id).run();
+
+		assert.equal(await setInvitationStatus(t.db, id, 'attending', admin), true);
+
+		const detail = await getInvitationDetail(t.db, id);
+		assert.equal(detail?.respondedAt, '2020-01-01T00:00:00.000Z');
+		assert.deepEqual(await auditActions(t.db), ['invitation.status_changed']);
+	});
+
 	it('frees the seats of an invitation that declines', async () => {
 		const table = await createSeatingTable(t.db, { name: 'Mesa 1', capacity: 8 }, admin);
 		if (!table.ok) throw new Error('table');

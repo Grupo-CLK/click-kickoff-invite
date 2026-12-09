@@ -1,3 +1,5 @@
+import { encodeBase64url } from '../secrets/secret-token.ts';
+
 /**
  * Admin passwords. Their hashes are published in `wrangler.jsonc`, in a public
  * repository, so passwords are never chosen by people: each one is generated
@@ -63,12 +65,6 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 	let difference = 0;
 	for (let i = 0; i < a.length; i++) difference |= a[i]! ^ b[i]!;
 	return difference === 0;
-}
-
-export function encodeBase64url(bytes: Uint8Array): string {
-	let binary = '';
-	for (const byte of bytes) binary += String.fromCharCode(byte);
-	return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
 function decodeBase64url(value: string): Uint8Array {

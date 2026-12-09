@@ -1,22 +1,23 @@
 ---
-interface Props {
-	title: string;
-	/** One short sentence under the title that says what the page is for. */
-	lede?: string;
-	/** Omitted on the sign-in page. */
-	current?: 'invitations' | 'import' | 'tables' | 'audit';
-	notice?: string | null;
-	error?: string | null;
-}
-
-const { title, lede, current, notice = null, error = null } = Astro.props;
-const adminUser = Astro.locals.adminUser;
 const links = [
 	{ key: 'invitations', href: '/admin', label: 'Invitados' },
 	{ key: 'import', href: '/admin/import', label: 'Importar lista' },
 	{ key: 'tables', href: '/admin/tables', label: 'Mesas' },
 	{ key: 'audit', href: '/admin/audit', label: 'Bitácora' },
 ] as const;
+
+interface Props {
+	title: string;
+	/** One short sentence under the title that says what the page is for. */
+	lede?: string;
+	/** Omitted on the sign-in page. */
+	current?: (typeof links)[number]['key'];
+	notice?: string | null;
+	error?: string | null;
+}
+
+const { title, lede, current, notice = null, error = null } = Astro.props;
+const adminUser = Astro.locals.adminUser;
 ---
 
 <!doctype html>
@@ -110,7 +111,6 @@ const links = [
 		--fs-sm: 0.9375rem;
 		--fs-base: 1rem;
 		--fs-lg: 1.125rem;
-		--fs-xl: 1.375rem;
 		--fs-2xl: 2rem;
 
 		--s1: 0.25rem;

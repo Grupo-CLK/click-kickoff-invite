@@ -1,4 +1,5 @@
-export const NOW_SQL = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+/** Audit actor for actions taken by an unauthenticated guest through their link. */
+export const GUEST_ACTOR = 'guest';
 
 export type AuditEntry = {
 	actor: string;
@@ -52,11 +53,6 @@ export function auditIfInsertedStatement(db: D1Database, entry: Omit<AuditEntry,
 	return db
 		.prepare(`${INSERT_COLUMNS} SELECT ?, ?, ?, last_insert_rowid(), ? WHERE changes() = 1`)
 		.bind(entry.actor, entry.action, entry.entity, entry.details ? JSON.stringify(entry.details) : null);
-}
-
-/** Whether the statement at `index` of a `batch()` result changed at least one row. */
-export function changedRows(results: D1Result[], index: number): boolean {
-	return (results[index]?.meta.changes ?? 0) > 0;
 }
 
 export async function listAuditRecords(db: D1Database, limit = 200): Promise<AuditRecord[]> {

@@ -1,7 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
-import { generateSecretToken } from '../../src/features/invitations/tokens.ts';
+import type { InvitationStatus } from '../../src/features/invitations/invitation-repository.ts';
+import { generateSecretToken } from '../../src/features/secrets/secret-token.ts';
 import { applyMigrations, type Migration } from '../../src/features/schema/apply-migrations.ts';
 
 const repoRoot = new URL('../../', import.meta.url);
@@ -51,7 +52,7 @@ type SeedInvitation = {
 	name: string;
 	email: string;
 	companions?: number;
-	status?: 'pending' | 'attending' | 'declined' | 'standby';
+	status?: InvitationStatus;
 	maxCompanions?: number;
 	openCount?: number;
 };

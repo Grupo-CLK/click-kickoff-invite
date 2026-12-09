@@ -1,22 +1,13 @@
+import { isPathUnder } from '../routing/path-area.ts';
+
 export const SIGN_IN_PATH = '/admin/login';
 
 /** Identity of the panel under `astro dev` when no admin account is configured. */
 export const DEV_ADMIN_USER = 'dev';
 
-/**
- * Whether a request targets the admin panel. Checks both the matched route
- * and the decoded, lowercased path so encodings or casing cannot reach an
- * admin route unguarded. A path that cannot be decoded is treated as admin.
- */
+/** Whether a request targets the admin panel; see `isPathUnder` for how paths are matched. */
 export function isAdminRequest(pathname: string, routePattern: string): boolean {
-	let decoded: string;
-	try {
-		decoded = decodeURIComponent(pathname);
-	} catch {
-		return true;
-	}
-	const candidates = [decoded.toLowerCase().replace(/\/{2,}/g, '/'), routePattern.toLowerCase()];
-	return candidates.some((path) => path === '/admin' || path.startsWith('/admin/'));
+	return isPathUnder('/admin', pathname, routePattern);
 }
 
 export type AdminGate = { kind: 'allow'; user: string | null } | { kind: 'sign_in' } | { kind: 'forbidden' };

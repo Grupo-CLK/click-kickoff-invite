@@ -1,4 +1,5 @@
-import { auditIfChangedStatement, changedRows, NOW_SQL } from '../audit/audit-log.ts';
+import { auditIfChangedStatement } from '../audit/audit-log.ts';
+import { changedRows, NOW_SQL } from '../db/d1.ts';
 
 export const INVITATION_STATUSES = ['pending', 'attending', 'declined', 'standby'] as const;
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
@@ -132,6 +133,8 @@ export async function setInvitationStatus(
 	if (!current) return false;
 	const expected = options.onlyFrom ?? null;
 	if (expected !== null && current.status !== expected) return false;
+	// Saving the status it already has changes nothing: keep responded_at and write no audit row.
+	if (expected === null && current.status === status) return true;
 	const results = await db.batch([
 		db.prepare(
 			`UPDATE invitations SET

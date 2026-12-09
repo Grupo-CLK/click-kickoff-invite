@@ -1,5 +1,6 @@
 /** Facts about the kickoff shown to guests, as the Figma presents them. */
 export const EVENT = {
+	// Heading shown on the guest screens.
 	title: 'KICK OFF 2027',
 	fileLabel: 'EXPEDIENTE KOFF - 2027',
 	officialNotice: 'CONVOCATORIA OFICIAL',
@@ -15,6 +16,7 @@ export const EVENT = {
 
 /** Schedule behind the add-to-calendar links. Mexico City has no daylight saving time, so the offset is fixed. */
 export const EVENT_SCHEDULE = {
+	// Entry title in the calendar and alt text of the header art.
 	title: 'Kick Off 2027 · Click Seguros',
 	timeZone: 'America/Mexico_City',
 	utcOffset: '-06:00',

@@ -100,6 +100,9 @@ export function slotAttrs<S extends ArtScreenName>(screen: S, slot: keyof (typeo
 	return { class: `slot ${className}`.trim(), style: vars.join(';'), 'data-only': only };
 }
 
+/** The banner that heads the plain screens; the envelope fetches it ahead of time. */
+export const HEADER_ART = { src: '/guest/art/header.webp', width: 1000, height: 350 } as const;
+
 const CENTER: Point = [50, 50];
 
 const EDGES = ['top', 'bottom', 'left', 'right'] as const;
@@ -148,39 +151,4 @@ export function stageStyle(screen: ArtScreenName): string {
 export function preloadAttrs(screen: ArtScreenName) {
 	const { portrait, landscape } = ART_SCREENS[screen];
 	return { 'data-preload': portrait.src, 'data-preload-landscape': landscape.src };
-}
-
-/** Joins the non-empty parts as sentences with exactly one period each, for text read by a screen reader. */
-export function asSentences(parts: string[]): string {
-	return parts
-		.map((part) => part.trim().replace(/\.+$/, ''))
-		.filter((part) => part !== '')
-		.map((part) => `${part}.`)
-		.join(' ');
-}
-
-/** The name as the pass writes it: upper case, one line, single spaces. */
-export function passNameLabel(fullName: string): string {
-	return fullName.trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-MX');
-}
-
-// Advance widths of Lato Black (weight 900) in em, measured in Chromium at 1000px.
-const LATO_BLACK_EM: Record<string, number> = {
-	' ': 0.193, A: 0.737, B: 0.656, C: 0.657, D: 0.742, E: 0.565, F: 0.557, G: 0.712, H: 0.756, I: 0.32, J: 0.43,
-	K: 0.714, L: 0.519, M: 0.939, N: 0.756, O: 0.8, P: 0.638, Q: 0.8, R: 0.665, S: 0.542, T: 0.599, U: 0.726,
-	V: 0.737, W: 1.071, X: 0.712, Y: 0.677, Z: 0.61, Á: 0.737, É: 0.565, Í: 0.32, Ó: 0.8, Ú: 0.726, Ü: 0.726,
-	Ñ: 0.756, '.': 0.236, '-': 0.37, "'": 0.245, '’': 0.236, ',': 0.236,
-};
-const LATO_BLACK_DIGIT_EM = 0.58;
-const LATO_BLACK_DEFAULT_EM = 0.8;
-
-/**
- * Width of the label in em at Lato Black, so the page can size the font to
- * `box width / em` and the name always fits on one line. Characters not in the
- * table count as wide.
- */
-export function passNameWidthEm(label: string): number {
-	let total = 0;
-	for (const char of label) total += LATO_BLACK_EM[char] ?? (/\d/.test(char) ? LATO_BLACK_DIGIT_EM : LATO_BLACK_DEFAULT_EM);
-	return Math.max(total, 1);
 }

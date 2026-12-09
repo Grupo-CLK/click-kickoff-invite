@@ -133,6 +133,8 @@ export async function setInvitationStatus(
 	if (!current) return false;
 	const expected = options.onlyFrom ?? null;
 	if (expected !== null && current.status !== expected) return false;
+	// Saving the status it already has changes nothing: keep responded_at and write no audit row.
+	if (expected === null && current.status === status) return true;
 	const results = await db.batch([
 		db.prepare(
 			`UPDATE invitations SET

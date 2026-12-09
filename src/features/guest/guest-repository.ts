@@ -1,4 +1,4 @@
-import { auditIfChangedStatement, auditIfInsertedStatement } from '../audit/audit-log.ts';
+import { auditIfChangedStatement, auditIfInsertedStatement, GUEST_ACTOR } from '../audit/audit-log.ts';
 import { changedRows, NOW_SQL } from '../db/d1.ts';
 import {
 	type InvitationStatus,
@@ -8,7 +8,6 @@ import {
 import { generateSecretToken, hashSecretToken, isSecretToken } from '../secrets/secret-token.ts';
 
 export const GUEST_VIEW_HOURS = 24;
-export const GUEST_ACTOR = 'guest';
 export const COMPANION_NAME_MIN = 2;
 export const COMPANION_NAME_MAX = 80;
 const USER_AGENT_MAX = 300;

@@ -1,3 +1,6 @@
+/** Audit actor for actions taken by an unauthenticated guest through their link. */
+export const GUEST_ACTOR = 'guest';
+
 export type AuditEntry = {
 	actor: string;
 	action: string;

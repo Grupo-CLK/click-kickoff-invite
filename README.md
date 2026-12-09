@@ -10,7 +10,7 @@ Code is organized as vertical slices under `src/features/<slice>/`; `src/pages/`
 - `audit` is also a leaf: the audit log and the statements that write it inside a D1 batch.
 - `invitations` and `seating` import only `audit` and `db`.
 - `guest` (the guest link flow), `guest-import` (CSV import) and `admin-auth` (admin sign-in) build on those slices.
-- `check-in` (the door scanner: arrivals, spoken text, the page and its browser code) imports only `audit` and `db`; `admin-panel` imports it, never the other way round.
+- `check-in` (the door scanner: arrivals, spoken text, the page and its browser code) imports only `audit`, `db` and `secrets`; `admin-panel` imports it, never the other way round.
 - `admin-panel` glues the repositories together for the admin pages.
 
 ## Commands

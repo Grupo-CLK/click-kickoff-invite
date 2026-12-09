@@ -15,7 +15,7 @@ interface Props {
 	current?: (typeof links)[number]['key'];
 	notice?: string | null;
 	error?: string | null;
-	/** On a narrow screen the page heading takes no room (the navigation already names the page). */
+	/** On a narrow screen the page heading takes no room (the navigation already names the page); on a phone the header keeps only its links. */
 	quietHead?: boolean;
 }
 
@@ -313,6 +313,9 @@ const adminUser = Astro.locals.adminUser;
 	@media (max-width: 30rem) {
 		.site-header nav { overflow-x: visible; }
 		.site-header ul { flex-wrap: wrap; gap: 0 var(--s4); }
+		/* A quiet-head page needs the phone screen for its own content: only the links stay in the header. */
+		.quiet-head .brand, .quiet-head .who { display: none; }
+		.quiet-head .header-inner { padding-top: 0; }
 	}
 	@media (min-width: 48rem) {
 		.header-inner, main { padding-inline: var(--s6); }

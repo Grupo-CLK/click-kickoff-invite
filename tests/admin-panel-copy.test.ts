@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { auditSubject, describeActor, describeAuditRecord } from '../src/features/admin-panel/audit-sentence.ts';
-import { formatDateTime, plural, STATUS_LABELS } from '../src/features/admin-panel/format.ts';
+import { formatDateTime, formatTime, plural, STATUS_LABELS } from '../src/features/admin-panel/format.ts';
 import { filterInvitations, parseListFilter, summarizeInvitations } from '../src/features/admin-panel/invitation-list.ts';
 import type { AuditRecord } from '../src/features/audit/audit-log.ts';
 import type { InvitationStatus, InvitationSummary } from '../src/features/invitations/invitation-repository.ts';
@@ -25,6 +25,11 @@ describe('Spanish status labels and dates', () => {
 	it('formats Mexico City time in Spanish and shows a dash when empty', () => {
 		assert.match(formatDateTime('2026-12-08T16:30:00.000Z'), /^8 dic 2026,? 10:30/);
 		assert.equal(formatDateTime(null), '—');
+	});
+
+	it('formats the Mexico City clock time without the date', () => {
+		assert.match(formatTime('2026-12-08T16:30:00.000Z'), /^10:30/);
+		assert.match(formatTime('2026-12-08T04:05:00.000Z'), /^10:05/);
 	});
 
 	it('chooses the singular or plural noun by count', () => {
@@ -85,6 +90,10 @@ describe('audit sentences', () => {
 		assert.equal(describeAuditRecord(record('seating_table.deleted')), 'Eliminó la mesa');
 		assert.equal(describeAuditRecord(record('attendee.added', { fullName: 'Luis' })), 'Agregó un acompañante: Luis');
 		assert.equal(describeAuditRecord(record('attendee.removed')), 'Quitó a un acompañante');
+		assert.equal(describeAuditRecord(record('attendee.checked_in', { fullName: 'Ana López' })), 'Registró la llegada de Ana López');
+		assert.equal(describeAuditRecord(record('attendee.checked_in')), 'Registró una llegada');
+		assert.equal(describeAuditRecord(record('attendee.check_in_undone', { fullName: 'Ana López' })), 'Deshizo la llegada de Ana López');
+		assert.equal(describeAuditRecord(record('attendee.check_in_undone')), 'Deshizo una llegada');
 	});
 
 	it('names the table when the caller knows it', () => {

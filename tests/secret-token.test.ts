@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { encodeBase64url, generateSecretToken, hashSecretToken, isSecretToken } from '../src/features/secrets/secret-token.ts';
+import { encodeBase64url, generateSecretToken, hashSecretToken, isSecretToken } from '../src/features/tokens/secret-token.ts';
 
 // SHA-256('abc') as base64url, captured from the digest the stored session hashes were built with.
 const ABC_HASH = 'ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0';

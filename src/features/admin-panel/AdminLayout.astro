@@ -1,6 +1,7 @@
 ---
 const links = [
 	{ key: 'invitations', href: '/admin', label: 'Invitados' },
+	{ key: 'check-in', href: '/admin/check-in', label: 'Escáner' },
 	{ key: 'import', href: '/admin/import', label: 'Importar lista' },
 	{ key: 'tables', href: '/admin/tables', label: 'Mesas' },
 	{ key: 'audit', href: '/admin/audit', label: 'Bitácora' },
@@ -14,9 +15,11 @@ interface Props {
 	current?: (typeof links)[number]['key'];
 	notice?: string | null;
 	error?: string | null;
+	/** On a narrow screen the page heading takes no room (the navigation already names the page); on a phone the header keeps only its links. */
+	quietHead?: boolean;
 }
 
-const { title, lede, current, notice = null, error = null } = Astro.props;
+const { title, lede, current, notice = null, error = null, quietHead = false } = Astro.props;
 const adminUser = Astro.locals.adminUser;
 ---
 
@@ -29,7 +32,7 @@ const adminUser = Astro.locals.adminUser;
 		<meta name="color-scheme" content="light dark" />
 		<title>{title} · Panel de invitaciones</title>
 	</head>
-	<body class={adminUser ? undefined : 'auth'}>
+	<body class:list={[adminUser ? undefined : 'auth', quietHead && 'quiet-head']}>
 		<a class="skip-link" href="#main">Saltar al contenido</a>
 		<header class="site-header">
 			<div class="header-inner">
@@ -186,6 +189,12 @@ const adminUser = Astro.locals.adminUser;
 	main { max-width: 72rem; margin: 0 auto; padding: var(--s6) var(--s4) var(--s7); }
 	.page-head { margin-bottom: var(--s5); }
 	h1 { font-size: var(--fs-2xl); line-height: 1.15; margin-bottom: var(--s2); letter-spacing: -0.01em; }
+	@media (max-width: 56.24rem) {
+		.quiet-head main { padding-top: var(--s3); }
+		.quiet-head .page-head { margin-bottom: 0; }
+		.quiet-head .lede { display: none; }
+		.quiet-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+	}
 	.lede { color: var(--ink-soft); max-width: 42rem; margin-bottom: 0; }
 	h2 { font-size: var(--fs-lg); line-height: 1.3; margin-bottom: var(--s3); }
 	.eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: var(--s3) 0 0; font-size: var(--fs-sm); }
@@ -300,6 +309,14 @@ const adminUser = Astro.locals.adminUser;
 	body.auth .page-head { text-align: left; }
 	body.auth .card { padding: var(--s6) var(--s5); }
 
+	/* Five links do not fit one row on a phone: wrap them instead of cutting the last one off. */
+	@media (max-width: 30rem) {
+		.site-header nav { overflow-x: visible; }
+		.site-header ul { flex-wrap: wrap; gap: 0 var(--s4); }
+		/* A quiet-head page needs the phone screen for its own content: only the links stay in the header. */
+		.quiet-head .brand, .quiet-head .who { display: none; }
+		.quiet-head .header-inner { padding-top: 0; }
+	}
 	@media (min-width: 48rem) {
 		.header-inner, main { padding-inline: var(--s6); }
 		.site-header nav { flex: 1 1 auto; margin: 0; padding: 0; }

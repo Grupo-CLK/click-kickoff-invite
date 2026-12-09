@@ -1,4 +1,4 @@
-import { encodeBase64url } from '../secrets/secret-token.ts';
+import { encodeBase64url } from '../tokens/secret-token.ts';
 
 /**
  * Admin passwords. Their hashes are published in `wrangler.jsonc`, in a public

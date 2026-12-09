@@ -58,6 +58,14 @@ const SENTENCES: Record<string, (details: Details, lookups: AuditLookups) => str
 		return name ? `Agregó un acompañante: ${name}` : 'Agregó un acompañante';
 	},
 	'attendee.removed': () => 'Quitó a un acompañante',
+	'attendee.checked_in': (details) => {
+		const name = text(details.fullName);
+		return name ? `Registró la llegada de ${name}` : 'Registró una llegada';
+	},
+	'attendee.check_in_undone': (details) => {
+		const name = text(details.fullName);
+		return name ? `Deshizo la llegada de ${name}` : 'Deshizo una llegada';
+	},
 	'admin.signed_in': () => 'Inició sesión',
 	'admin.signed_out': () => 'Cerró sesión',
 };

@@ -1,0 +1,179 @@
+---
+// The door scanner. On a phone the camera comes first and stays compact, so the
+// answer card below it is on screen without scrolling while staff keep aiming. Every element the script fills is rendered here, so the
+// scoped styles reach it; the script only sets text and toggles attributes.
+---
+
+<section class="scanner" data-state="idle" aria-label="Escáner de la puerta">
+	<div class="sr-only" id="scanner-announce-status" role="status" aria-live="polite"></div>
+	<div class="sr-only" id="scanner-announce-alert" role="alert" aria-live="assertive"></div>
+
+	<div class="camera">
+		<video id="scanner-video" aria-label="Vista de la cámara" playsinline muted autoplay></video>
+		<div class="reticle" aria-hidden="true"></div>
+		<div class="camera-panel" data-for="idle">
+			<p>Toca para activar la cámara y la voz.</p>
+			<button type="button" class="btn btn-primary btn-big" id="scanner-start">Iniciar escáner</button>
+		</div>
+		<div class="camera-panel" data-for="requesting" hidden>
+			<p>Esperando permiso de la cámara… Acepta el aviso del navegador.</p>
+		</div>
+		<div class="camera-panel" data-for="denied" hidden>
+			<p>La cámara está bloqueada. Toca el candado de la barra de direcciones, permite la cámara y recarga la página. Mientras tanto, busca al invitado por nombre.</p>
+			<button type="button" class="btn btn-primary btn-big" data-retry>Reintentar</button>
+		</div>
+		<div class="camera-panel" data-for="no_camera" hidden>
+			<p>Este dispositivo no tiene cámara. Busca al invitado por nombre.</p>
+		</div>
+		<div class="camera-panel" data-for="busy" hidden>
+			<p>Otra app está usando la cámara. Ciérrala y toca Reintentar.</p>
+			<button type="button" class="btn btn-primary btn-big" data-retry>Reintentar</button>
+		</div>
+		<div class="camera-panel" data-for="insecure" hidden>
+			<p>La cámara necesita una conexión segura (HTTPS).</p>
+		</div>
+		<div class="camera-panel" data-for="broken" hidden>
+			<p>No se pudo cargar el lector de códigos. Recarga la página o busca al invitado por nombre.</p>
+			<button type="button" class="btn btn-primary btn-big" data-retry>Reintentar</button>
+		</div>
+		<p class="camera-hint" data-for="scanning" hidden>Apunta al código QR del pase</p>
+	</div>
+
+	<div class="result" id="scanner-result" data-tone="neutral">
+		<p class="result-icon" id="result-icon" aria-hidden="true">·</p>
+		<h2 class="result-title" id="result-title" tabindex="-1">Esperando el primer pase</h2>
+		<p class="result-name" id="result-name" hidden></p>
+		<p class="result-role" id="result-role" hidden></p>
+		<p class="result-table" id="result-table" hidden></p>
+		<p class="result-arrival" id="result-arrival" hidden></p>
+		<p class="result-detail" id="result-detail" hidden></p>
+		<ul class="result-notes" id="result-notes" hidden></ul>
+		<div class="result-actions">
+			<button type="button" class="btn" id="result-undo" hidden>Deshacer llegada</button>
+			<a class="btn" id="result-open" href="/admin" hidden>Abrir invitación</a>
+			<a class="btn" id="result-login" href="/admin/login" target="_blank" rel="noopener" hidden>Iniciar sesión</a>
+			<a class="btn" id="result-search" href="#scanner-search" hidden>Buscar por nombre</a>
+		</div>
+		<section class="result-party" id="result-party" aria-labelledby="result-party-title" hidden>
+			<h3 id="result-party-title"></h3>
+			<ul id="result-party-list"></ul>
+		</section>
+	</div>
+
+	<div class="controls" role="group" aria-label="Controles del escáner">
+		<button type="button" class="btn" id="scanner-mute" aria-pressed="false">Voz: activada</button>
+		<button type="button" class="btn" id="scanner-test-voice">Probar voz</button>
+		<button type="button" class="btn" id="scanner-torch" hidden aria-pressed="false">Linterna</button>
+		<p class="help voice-hint">¿No se oye? Sube el volumen y revisa el interruptor de silencio.</p>
+		<p class="help" id="scanner-voice-info" role="status"></p>
+	</div>
+
+	<template id="party-row">
+		<li>
+			<span class="mark" aria-hidden="true"></span>
+			<span class="who-line"><span class="sr-only"></span><span class="party-name"></span></span>
+			<button type="button" class="btn btn-small">Registrar</button>
+		</li>
+	</template>
+	<template id="note-item"><li></li></template>
+
+	<form class="card search-card" method="get" action="/admin" id="scanner-search" aria-labelledby="search-heading">
+		<h2 id="search-heading">Buscar al invitado</h2>
+		<div class="form-row">
+			<label>Nombre del invitado <input type="search" name="q" maxlength="80" autocomplete="off" /></label>
+			<button type="submit" class="btn btn-primary">Buscar</button>
+		</div>
+	</form>
+</section>
+
+<script>
+	import './client/scanner-page.ts';
+</script>
+
+<style>
+	.scanner {
+		--tone-bg: var(--info-bg);
+		--tone-fg: var(--info-fg);
+		display: grid;
+		gap: var(--s4);
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.scanner [hidden] { display: none; }
+
+	/* Controls */
+	.controls { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
+	.controls .btn { min-height: 3rem; }
+	.controls .help { margin: 0; flex: 1 0 100%; }
+	.controls .help:empty { display: none; }
+	.btn[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+	.btn-big { min-height: 3.5rem; padding-inline: var(--s5); font-size: var(--fs-lg); }
+	.btn-small { min-height: 3rem; }
+
+	/* Camera */
+	.camera { position: relative; width: 100%; min-height: 11rem; height: clamp(11rem, 33vh, 20rem); border-radius: var(--radius); overflow: hidden; background: #0d0a09; color: #f6efea; display: grid; place-items: center; }
+	/* Only the scanning view has a fixed height; a message with a button needs the room it takes. */
+	@media (max-width: 56.24rem) {
+		.scanner:not([data-state='scanning']) .camera { height: auto; min-height: 11rem; }
+		/* The decision text of the answer card must fit under the camera on a 640 px phone. */
+		.result .result-arrival, .result .result-detail { font-size: 1rem; line-height: 1.3; }
+	}
+	.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
+	.scanner[data-state='scanning'] .camera video { visibility: visible; }
+	.reticle { position: absolute; inset: 18%; border: 3px solid rgb(255 255 255 / 0.9); border-radius: var(--radius); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.25); pointer-events: none; display: none; }
+	.scanner[data-state='scanning'] .reticle { display: block; }
+	.camera-panel { position: relative; display: grid; gap: var(--s4); justify-items: center; text-align: center; padding: var(--s5); max-width: 28rem; }
+	.camera-panel p { margin: 0; font-size: var(--fs-lg); }
+	.camera .btn-primary { border-color: #fff; }
+	.camera-hint { position: absolute; left: 0; right: 0; bottom: var(--s3); margin: 0; text-align: center; font-weight: 900; text-shadow: 0 1px 4px #000; }
+
+	/* Result card: the tone is carried by color, icon and headline together. */
+	.result { background: var(--tone-bg); color: var(--tone-fg); border: 1px solid var(--tone-fg); border-left-width: 0.75rem; border-radius: var(--radius); padding: var(--s3) var(--s4); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); row-gap: var(--s1); align-content: start; align-items: center; }
+	.result > :not(.result-icon, .result-title) { grid-column: 1 / -1; }
+	.result[data-tone='ok'] { --tone-bg: var(--ok-bg); --tone-fg: var(--ok-fg); }
+	.result[data-tone='warn'] { --tone-bg: var(--warn-bg); --tone-fg: var(--warn-fg); }
+	.result[data-tone='bad'] { --tone-bg: var(--bad-bg); --tone-fg: var(--bad-fg); }
+	.result[data-tone='neutral'] { --tone-bg: var(--info-bg); --tone-fg: var(--info-fg); }
+	.result p, .result h2, .result h3, .result ul { margin: 0; }
+	.result-icon { font-size: 1.75rem; min-width: 1.75rem; text-align: center; line-height: 1; font-weight: 900; }
+	.result-title { font-size: clamp(1.25rem, 6vw, 2rem); line-height: 1.15; }
+	.result-title:focus-visible { outline-offset: 4px; }
+	.result-title, .result-name, .result-role, .result-table, .result-detail, .result-notes li { overflow-wrap: anywhere; }
+	.result-name { font-size: clamp(1.75rem, 8.5vw, 2.5rem); line-height: 1.1; font-weight: 900; }
+	.result-table { font-size: clamp(1.75rem, 8.5vw, 2.5rem); line-height: 1.1; font-weight: 900; }
+	.result-role, .result-arrival, .result-detail { font-size: var(--fs-lg); }
+	.result-notes { padding-left: 1.2rem; font-size: var(--fs-lg); }
+	.result-party { margin-top: var(--s1); }
+	.result-party h3 { font-size: var(--fs-lg); margin-bottom: var(--s2); }
+	.result-party ul { list-style: none; padding: 0; display: grid; gap: var(--s2); }
+	.result-party li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid currentColor; }
+	.result-party .mark { font-size: 1.5rem; font-weight: 900; width: 1.5rem; text-align: center; flex: none; }
+	.result-party .who-line { flex: 1; font-size: var(--fs-lg); }
+	.result-party li.current .party-name { font-weight: 900; }
+	.result-party .btn { background: var(--surface); color: var(--ink); }
+	.result-actions { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-top: var(--s2); }
+	.result-actions:not(:has(> :not([hidden]))) { display: none; }
+	.result-actions .btn { min-height: 3rem; background: var(--surface); color: var(--ink); }
+	.result[data-checking='true'] .result-icon { width: 2rem; height: 2rem; border: 4px solid currentColor; border-right-color: transparent; border-radius: 50%; font-size: 0; }
+	.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+	.search-card .form-row .btn { min-height: 3rem; }
+	.search-card input { min-height: 3rem; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		.result[data-fresh='true'] { animation: result-flash 0.5s ease-out; }
+		.result[data-checking='true'] .result-icon { animation: result-spin 0.9s linear infinite; }
+	}
+	@keyframes result-flash { from { filter: brightness(1.35); transform: scale(0.99); } to { filter: none; transform: none; } }
+	@keyframes result-spin { to { transform: rotate(360deg); } }
+
+	@media (min-width: 56.25rem) {
+		.result { padding: var(--s5); row-gap: var(--s2); }
+		.result-icon { font-size: 2.5rem; }
+		.scanner { grid-template-columns: minmax(0, 40rem) minmax(0, 1fr); align-items: start; gap: var(--s5); }
+		.camera { grid-column: 1; grid-row: 1 / span 3; height: 30rem; max-height: none; }
+		.controls { grid-column: 2; grid-row: 1; }
+		.result { grid-column: 2; grid-row: 2; min-height: 14rem; }
+		.search-card { grid-column: 2; grid-row: 3; }
+	}
+</style>

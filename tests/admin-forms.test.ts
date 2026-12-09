@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { noticeFor, readForm } from '../src/features/admin-panel/form-fields.ts';
 import { handleImportForm, MAX_IMPORT_ROWS } from '../src/features/admin-panel/import-form.ts';
-import { handleInvitationForm } from '../src/features/admin-panel/invitation-form.ts';
+import { handleInvitationForm, INVITATION_NOTICES } from '../src/features/admin-panel/invitation-form.ts';
 import { handleTablesForm } from '../src/features/admin-panel/tables-form.ts';
 import { createSeatingTable } from '../src/features/seating/seating-repository.ts';
 import { clearTables, createTestDb, seedInvitation, type TestDb } from './support/test-db.ts';
@@ -85,6 +85,54 @@ describe('admin forms', () => {
 
 			assert.deepEqual(await handleInvitationForm(t.db, id, form({ intent: 'reset_opens' }), admin), { ok: true, done: 'reset_opens' });
 			assert.equal((await invitationRow(id))?.open_count, 0);
+		});
+
+		it('registers and undoes an arrival from the invitation page, mapping each repository result', async () => {
+			const id = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com', status: 'attending' });
+			const { results } = await t.db.prepare('SELECT id FROM attendees WHERE invitation_id = ?').bind(id).all<{ id: number }>();
+			const attendeeId = String(results[0].id);
+			const arrival = async () => (await t.db.prepare('SELECT checked_in_at FROM attendees WHERE id = ?').bind(results[0].id).first<{ checked_in_at: string | null }>())?.checked_in_at;
+
+			const nothing = await handleInvitationForm(t.db, id, form({ intent: 'undo_check_in', attendee_id: attendeeId }), admin);
+			assert.deepEqual([!nothing.ok && nothing.status, !nothing.ok && nothing.message], [409, 'Esa persona no tiene llegada registrada.']);
+
+			assert.deepEqual(await handleInvitationForm(t.db, id, form({ intent: 'check_in', attendee_id: attendeeId }), admin), { ok: true, done: 'check_in' });
+			assert.notEqual(await arrival(), null);
+			const again = await handleInvitationForm(t.db, id, form({ intent: 'check_in', attendee_id: attendeeId }), admin);
+			assert.deepEqual([!again.ok && again.status, !again.ok && again.message], [409, 'Esa persona ya tiene su llegada registrada.']);
+
+			assert.deepEqual(await handleInvitationForm(t.db, id, form({ intent: 'undo_check_in', attendee_id: attendeeId }), admin), { ok: true, done: 'undo_check_in' });
+			assert.equal(await arrival(), null);
+			const rows = await t.db.prepare('SELECT actor, action, details FROM audit_log ORDER BY id').all<{ actor: string; action: string; details: string }>();
+			assert.deepEqual(rows.results.map((row) => [row.actor, row.action]), [[admin, 'attendee.checked_in'], [admin, 'attendee.check_in_undone']]);
+			assert.equal(JSON.parse(rows.results[0].details).source, 'admin');
+			assert.equal(noticeFor(INVITATION_NOTICES, 'check_in'), 'Se registró la llegada.');
+			assert.equal(noticeFor(INVITATION_NOTICES, 'undo_check_in'), 'Se deshizo la llegada.');
+		});
+
+		it('refuses an arrival for an invitation that is not attending, a stranger id and a missing id', async () => {
+			const pending = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com' });
+			const attending = await seedInvitation(t.db, { name: 'Beto', email: 'beto@example.com', status: 'attending' });
+			const ana = (await t.db.prepare('SELECT id FROM attendees WHERE invitation_id = ?').bind(pending).first<{ id: number }>())!.id;
+			const beto = (await t.db.prepare('SELECT id FROM attendees WHERE invitation_id = ?').bind(attending).first<{ id: number }>())!.id;
+
+			const notAttending = await handleInvitationForm(t.db, pending, form({ intent: 'check_in', attendee_id: String(ana) }), admin);
+			assert.deepEqual([!notAttending.ok && notAttending.status, !notAttending.ok && notAttending.message], [409, 'Solo se puede registrar la llegada de una invitación con «Asistirá».']);
+			const foreign = await handleInvitationForm(t.db, pending, form({ intent: 'check_in', attendee_id: String(beto) }), admin);
+			assert.deepEqual([!foreign.ok && foreign.status, !foreign.ok && foreign.message], [404, 'No se encontró a esa persona.']);
+			const foreignUndo = await handleInvitationForm(t.db, pending, form({ intent: 'undo_check_in', attendee_id: String(beto) }), admin);
+			assert.equal(!foreignUndo.ok && foreignUndo.status, 404);
+			for (const attendee_id of ['', 'x', '0']) {
+				const missing = await handleInvitationForm(t.db, attending, form({ intent: 'check_in', attendee_id }), admin);
+				assert.equal(!missing.ok && missing.status, 400, attendee_id);
+			}
+			assert.equal((await t.db.prepare('SELECT COUNT(*) AS n FROM attendees WHERE checked_in_at IS NOT NULL').first<{ n: number }>())?.n, 0);
+			assert.deepEqual((await t.db.prepare('SELECT action FROM audit_log').all()).results, []);
+		});
+
+		it('keeps the notices of the earlier intents', () => {
+			assert.equal(noticeFor(INVITATION_NOTICES, 'status'), 'Se guardó el estado.');
+			assert.equal(noticeFor(INVITATION_NOTICES, 'reset_opens'), 'Las aperturas del sobre se reiniciaron.');
 		});
 
 		it('answers 404 for a missing invitation and 400 for an unknown action', async () => {

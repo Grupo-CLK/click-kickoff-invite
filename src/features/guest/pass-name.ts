@@ -37,7 +37,8 @@ export function passNameWidthEm(label: string): number {
  * The visible text of each party tab, in the order given. A first name that is
  * unique in the party stands alone; members who share one get the initial of
  * their next name ("Carlos M."), and if even that collides the full name is
- * used, so two tabs never read the same.
+ * used. The guarantee: labels differ whenever the full names differ; two
+ * members with the same full name get the same label.
  */
 export function partyTabLabels(fullNames: string[]): string[] {
 	const key = (text: string) => text.toLocaleLowerCase('es-MX');

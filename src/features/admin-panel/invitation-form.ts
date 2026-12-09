@@ -1,3 +1,4 @@
+import { checkIn, undoCheckIn } from '../check-in/check-in-repository.ts';
 import {
 	isInvitationStatus,
 	resetEnvelopeOpens,
@@ -7,7 +8,7 @@ import {
 import { assignInvitationToTable, unassignInvitation } from '../seating/seating-repository.ts';
 import { conflict, invalid, notFound, textField, wholeNumberField, type FormOutcome } from './form-fields.ts';
 
-export type InvitationIntent = 'status' | 'max_companions' | 'seat' | 'unseat' | 'reset_opens';
+export type InvitationIntent = 'status' | 'max_companions' | 'seat' | 'unseat' | 'reset_opens' | 'check_in' | 'undo_check_in';
 
 export const INVITATION_NOTICES: Record<InvitationIntent, string> = {
 	status: 'Se guardó el estado.',
@@ -15,6 +16,8 @@ export const INVITATION_NOTICES: Record<InvitationIntent, string> = {
 	seat: 'El grupo quedó sentado en la mesa.',
 	unseat: 'Se quitó al grupo de su mesa.',
 	reset_opens: 'Las aperturas del sobre se reiniciaron.',
+	check_in: 'Se registró la llegada.',
+	undo_check_in: 'Se deshizo la llegada.',
 };
 
 const MISSING = 'No se encontró la invitación.';
@@ -30,6 +33,22 @@ const SEAT_FAILURES: Record<'not_found' | 'declined' | 'over_capacity', FormOutc
 const UNSEAT_FAILURES: Record<'not_found' | 'not_seated', FormOutcome<never>> = {
 	not_found: notFound(MISSING),
 	not_seated: conflict('El grupo no está sentado en ninguna mesa.'),
+};
+
+const NO_PERSON = notFound('No se encontró a esa persona.');
+
+/** One outcome per arrival refusal; a new refusal outcome fails type checking until it is mapped here. */
+const CHECK_IN_FAILURES: Record<'already' | 'not_attending' | 'unknown' | 'malformed', FormOutcome<never>> = {
+	already: conflict('Esa persona ya tiene su llegada registrada.'),
+	not_attending: conflict('Solo se puede registrar la llegada de una invitación con «Asistirá».'),
+	unknown: NO_PERSON,
+	malformed: NO_PERSON,
+};
+
+/** One outcome per undo refusal; a new refusal outcome fails type checking until it is mapped here. */
+const UNDO_CHECK_IN_FAILURES: Record<'not_checked_in' | 'unknown', FormOutcome<never>> = {
+	not_checked_in: conflict('Esa persona no tiene llegada registrada.'),
+	unknown: NO_PERSON,
 };
 
 export async function handleInvitationForm(
@@ -65,6 +84,18 @@ export async function handleInvitationForm(
 		}
 		case 'reset_opens':
 			return (await resetEnvelopeOpens(db, invitationId, actor)) ? { ok: true, done: 'reset_opens' } : notFound(MISSING);
+		case 'check_in': {
+			const attendeeId = wholeNumberField(form, 'attendee_id', 1);
+			if (attendeeId === null) return invalid('Elige a una persona.');
+			const result = await checkIn(db, { attendeeId, invitationId }, actor, 'admin');
+			return result.outcome === 'admitted' ? { ok: true, done: 'check_in' } : CHECK_IN_FAILURES[result.outcome];
+		}
+		case 'undo_check_in': {
+			const attendeeId = wholeNumberField(form, 'attendee_id', 1);
+			if (attendeeId === null) return invalid('Elige a una persona.');
+			const result = await undoCheckIn(db, attendeeId, invitationId, actor);
+			return result.outcome === 'undone' ? { ok: true, done: 'undo_check_in' } : UNDO_CHECK_IN_FAILURES[result.outcome];
+		}
 		default:
 			return invalid('Acción desconocida.');
 	}

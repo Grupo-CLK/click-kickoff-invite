@@ -6,12 +6,12 @@ Personalized invitations for the Click Seguros Kick Off 2027. Each guest opens a
 
 Code is organized as vertical slices under `src/features/<slice>/`; `src/pages/` holds thin routes that only wire requests to the slices, `migrations/` the SQL schema, and `tests/` the `node --test` suite.
 
-- Leaf slices import no other slice: `secrets` (tokens and hashing), `db` (D1 helpers), `routing` (private-path matching), `http` (session-cookie policy), `event` (event facts and calendar links), `media` (the ranged teaser video) and `schema` (the migration runner).
+- Leaf slices import no other slice: `tokens` (secret tokens and their hashing), `db` (D1 helpers), `routing` (private-path matching), `http` (session-cookie policy), `event` (event facts and calendar links), `media` (the ranged teaser video) and `schema` (the migration runner).
 - `audit` is also a leaf: the audit log and the statements that write it inside a D1 batch.
 - `invitations` and `seating` import only `audit` and `db`.
 - `guest` (the guest link flow), `guest-import` (CSV import) and `admin-auth` (admin sign-in) build on those slices.
+- `check-in` (the door scanner: arrivals, spoken text, the page and its browser code) imports only `audit`, `db` and `tokens`; `admin-panel` imports it, never the other way round.
 - `admin-panel` glues the repositories together for the admin pages.
-- A check-in slice for the door scanner comes next.
 
 ## Commands
 
@@ -40,7 +40,7 @@ Code is organized as vertical slices under `src/features/<slice>/`; `src/pages/`
 `migrations/0001_initial_schema.sql` defines:
 
 - `invitations`: one per guest from the marketing list. It is the party: the secret token of the personalized link, the RSVP status (`pending`, `attending`, `declined`, `standby`), the maximum of companions, the envelope opens used (limit `MAX_ENVELOPE_OPENS` = 3 in code) and the assigned table.
-- `attendees`: the host and each companion, with the secret value of their QR code and their check-in time.
+- `attendees`: the host and each companion, with the secret value of their QR code and their check-in time; the audit log records who checked someone in.
 - `seating_tables`: tables and their seats. A table is assigned to a whole invitation, so a party is never split, and never above the table's seats. A declined invitation gives its seats back.
 - `link_opens`: every envelope open, kept as history even after an admin resets the counter.
 - `audit_log`: who changed what and when. Every admin change writes its row in the same D1 batch as the change.
@@ -64,6 +64,42 @@ Admins sign in at `/admin/login` with a username and password; nothing is config
 - With no accounts configured nobody can sign in, except under `astro dev`, where the panel opens as `dev`.
 
 Every admin page must set `export const prerender = false`; a prerendered admin route fails the build.
+
+## Door scanner
+
+`/admin/check-in` (nav entry «Escáner») is a page for a phone or laptop at the door. Staff sign in, tap «Iniciar escáner» and point the camera at a guest's pass QR. A valid pass is registered at once, the card shows who it is, the table and the group, and a Spanish voice reads a personalized welcome. The page keeps scanning by itself; a different code replaces the card immediately.
+
+| Card | Meaning |
+| :--- | :------ |
+| «Invitación válida» (green) | First arrival of an `attending` guest or companion. The arrival is saved before the card turns green. «Falta mesa» (amber) means the party has no table yet. |
+| «Ya registrado» (amber) | That person already arrived; nothing is written. It says when, and what to do. |
+| «Invitación sin confirmar», «En lista de espera» (amber) | The invitation is `pending` or `standby`: not admitted. Open it, set «Asistirá» and scan again. |
+| «No asistirá» (red) | The invitation is `declined`. The voice never says so aloud. |
+| «Código no válido» (red) | A pass-shaped code that belongs to no current invitation (for example a removed companion). |
+| «Esto no es un pase» (red) | Any other QR; nothing is sent to the database and nothing is spoken. |
+| «No se pudo confirmar» (amber) | The request failed or timed out; the write may have happened. Scan again: «Ya registrado hace unos segundos» means let them pass. |
+| «Tu sesión terminó» (red) | The admin session expired. Sign in from the link in another tab and scan again. |
+| «Sin respuesta del servidor» (red) | Three requests in a row got no answer. Check the phone's connection and use the printed list until it is back. |
+
+- Each person has their own QR; scanning the host does not register the companions. A companion without a pass is registered with the «Registrar» button next to their name in the group list.
+- **Undo a test scan** with «Deshacer llegada» on the card, or on the person's row in the invitation page (`/admin/invitations/<id>`), which also registers an arrival by hand. After an undo the same QR stays blocked while it is in view and for about a second and a half after it leaves, so move the pass away before scanning it again.
+- «Buscar al invitado» under the card is a plain search on the guest list, for a pass that will not scan.
+- «Probar voz» speaks a sample and shows which voice the phone uses; «Voz» mutes the voice only (the tones stay, and the choice is remembered on that device).
+
+How it works:
+
+- Code reading is `BarcodeDetector` where the browser lists `qr_code`; everywhere else (every iPhone, desktop Firefox) the page downloads [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0, no dependencies) as its own chunk and decodes frames on a canvas. Only those devices download it.
+- The code is sent as a `multipart/form-data` POST to `/admin/check-in/action`, which answers JSON. One request is in flight at a time and the timeout is 8 seconds. A code seen again within 5 seconds is ignored, and the timer restarts on every re-read, so a pass held in view is sent once.
+- Speech and the audio context are unlocked inside the «Iniciar escáner» tap, which iPhones require. Server text is written into the page with `textContent` only.
+- The screen is kept awake with the wake lock where the browser has it.
+
+Before the event:
+
+- Sign in right before doors open: an admin session lasts 12 hours.
+- Use a normal Safari or Chrome tab, not a home-screen shortcut: iOS may ask for the camera again there.
+- Ask guests to turn their screen brightness up; glare is the usual cause of a slow read.
+- Keep a printed guest list and mobile data as a fallback: there is no offline mode, and the door stops if the connection is gone.
+- Test on the real door phones: jsQR reading a phone screen at arm's length, which Spanish voice each phone has, whether the silent switch mutes it, and the camera permission. Local checks used a fake camera in headless Chromium, which exercises the jsQR path only; there is no speech voice there, so spoken text was checked by recording what the page asked to say.
 
 ## Tests
 

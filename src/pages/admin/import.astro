@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { requireAdminUser } from '../../features/admin-panel/form-fields.ts';
+import { readForm, requireAdminUser } from '../../features/admin-panel/form-fields.ts';
 import { plural } from '../../features/admin-panel/format.ts';
 import { handleImportForm, MAX_IMPORT_ROWS, type ImportOutcome } from '../../features/admin-panel/import-form.ts';
 
@@ -9,7 +9,10 @@ export const prerender = false;
 
 let outcome: ImportOutcome | null = null;
 if (Astro.request.method === 'POST') {
-	outcome = await handleImportForm(env.DB, await Astro.request.formData(), requireAdminUser(Astro.locals));
+	const form = await readForm(Astro.request);
+	outcome = form === null
+		? { kind: 'invalid', message: 'La solicitud no es válida.', errors: [] }
+		: await handleImportForm(env.DB, form, requireAdminUser(Astro.locals));
 	if (outcome.kind === 'invalid') Astro.response.status = 400;
 }
 

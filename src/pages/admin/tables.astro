@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { noticeFor, requireAdminUser } from '../../features/admin-panel/form-fields.ts';
+import { noticeFor, readForm, requireAdminUser } from '../../features/admin-panel/form-fields.ts';
 import { plural } from '../../features/admin-panel/format.ts';
 import { handleTablesForm, TABLES_NOTICES } from '../../features/admin-panel/tables-form.ts';
 import { listInvitations } from '../../features/invitations/invitation-repository.ts';
@@ -11,10 +11,16 @@ export const prerender = false;
 
 let error: string | null = null;
 if (Astro.request.method === 'POST') {
-	const outcome = await handleTablesForm(env.DB, await Astro.request.formData(), requireAdminUser(Astro.locals));
-	if (outcome.ok) return Astro.redirect(`/admin/tables?done=${outcome.done}`, 303);
-	error = outcome.message;
-	Astro.response.status = outcome.status;
+	const form = await readForm(Astro.request);
+	if (form === null) {
+		error = 'La solicitud no es válida.';
+		Astro.response.status = 400;
+	} else {
+		const outcome = await handleTablesForm(env.DB, form, requireAdminUser(Astro.locals));
+		if (outcome.ok) return Astro.redirect(`/admin/tables?done=${outcome.done}`, 303);
+		error = outcome.message;
+		Astro.response.status = outcome.status;
+	}
 }
 
 const [tables, invitations] = await Promise.all([listSeatingTables(env.DB), listInvitations(env.DB)]);

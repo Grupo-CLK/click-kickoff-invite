@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../../features/admin-panel/AdminLayout.astro';
 import NotFound from '../../../features/admin-panel/NotFound.astro';
-import { noticeFor, requireAdminUser } from '../../../features/admin-panel/form-fields.ts';
+import { noticeFor, readForm, requireAdminUser } from '../../../features/admin-panel/form-fields.ts';
 import { formatDateTime, plural, STATUS_LABELS } from '../../../features/admin-panel/format.ts';
 import { handleInvitationForm, INVITATION_NOTICES } from '../../../features/admin-panel/invitation-form.ts';
 import { getInvitationDetail, INVITATION_STATUSES, MAX_ENVELOPE_OPENS } from '../../../features/invitations/invitation-repository.ts';
@@ -14,10 +14,16 @@ const id = /^\d{1,9}$/.test(Astro.params.id ?? '') ? Number(Astro.params.id) : n
 
 let error: string | null = null;
 if (id !== null && Astro.request.method === 'POST') {
-	const outcome = await handleInvitationForm(env.DB, id, await Astro.request.formData(), requireAdminUser(Astro.locals));
-	if (outcome.ok) return Astro.redirect(`/admin/invitations/${id}?done=${outcome.done}`, 303);
-	error = outcome.message;
-	Astro.response.status = outcome.status;
+	const form = await readForm(Astro.request);
+	if (form === null) {
+		error = 'La solicitud no es válida.';
+		Astro.response.status = 400;
+	} else {
+		const outcome = await handleInvitationForm(env.DB, id, form, requireAdminUser(Astro.locals));
+		if (outcome.ok) return Astro.redirect(`/admin/invitations/${id}?done=${outcome.done}`, 303);
+		error = outcome.message;
+		Astro.response.status = outcome.status;
+	}
 }
 
 const invitation = id === null ? null : await getInvitationDetail(env.DB, id);

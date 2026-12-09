@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { noticeFor } from '../src/features/admin-panel/form-fields.ts';
+import { noticeFor, readForm } from '../src/features/admin-panel/form-fields.ts';
 import { handleImportForm, MAX_IMPORT_ROWS } from '../src/features/admin-panel/import-form.ts';
 import { handleInvitationForm } from '../src/features/admin-panel/invitation-form.ts';
 import { handleTablesForm } from '../src/features/admin-panel/tables-form.ts';
@@ -200,6 +200,32 @@ describe('admin forms', () => {
 
 		it('ignores keys inherited from Object.prototype', () => {
 			for (const done of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.equal(noticeFor(notices, done), null);
+		});
+	});
+
+	describe('readForm', () => {
+		it('returns the form of a urlencoded body', async () => {
+			const request = new Request('https://example.com/admin/tables', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: 'intent=create&name=Mesa',
+			});
+
+			const data = await readForm(request);
+
+			assert.equal(data?.get('name'), 'Mesa');
+		});
+
+		it('returns null when the body is not a form', async () => {
+			const plain = new Request('https://example.com/admin/tables', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'hello' });
+			const truncated = new Request('https://example.com/admin/tables', {
+				method: 'POST',
+				headers: { 'Content-Type': 'multipart/form-data; boundary=xyz' },
+				body: '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\nva',
+			});
+
+			assert.equal(await readForm(plain), null);
+			assert.equal(await readForm(truncated), null);
 		});
 	});
 });

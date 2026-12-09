@@ -37,3 +37,12 @@ export function requireAdminUser(locals: { adminUser?: string }): string {
 export function noticeFor(notices: Record<string, string>, done: string | null | undefined): string | null {
 	return done && Object.hasOwn(notices, done) ? notices[done] : null;
 }
+
+/** The request body as a form, or null when it is not one (wrong content type or a broken body). */
+export async function readForm(request: Request): Promise<FormData | null> {
+	try {
+		return await request.formData();
+	} catch {
+		return null;
+	}
+}

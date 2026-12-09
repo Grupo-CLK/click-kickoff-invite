@@ -1,6 +1,6 @@
 ---
 import ArtScreen from './ArtScreen.astro';
-import { slotAttrs } from './art-layout.ts';
+import { HEADER_ART, slotAttrs } from './art-layout.ts';
 
 interface Props {
 	fileLabel: string;
@@ -22,6 +22,6 @@ const { fileLabel, guestName, opensLeft, maxOpens, error = null } = Astro.props;
 		<button type="submit" class="hit glint" aria-label="Abrir expediente">Abrir expediente</button>
 	</form>
 	{/* The next screen opens with this header. */}
-	<span hidden data-preload="/guest/art/header.webp"></span>
+	<span hidden data-preload={HEADER_ART.src}></span>
 	<p slot="hint" class="art-hint">Aperturas disponibles: {opensLeft} de {maxOpens}</p>
 </ArtScreen>

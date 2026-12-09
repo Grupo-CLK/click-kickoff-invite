@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
 	ART_SCREENS,
+	HEADER_ART,
 	preloadAttrs,
 	slotAttrs,
 	stageStyle,
@@ -105,5 +106,10 @@ describe('art layout', () => {
 			'data-preload': '/guest/art/convocatoria-vertical.webp',
 			'data-preload-landscape': '/guest/art/convocatoria-horizontal.webp',
 		});
+	});
+
+	it('declares the header art at the pixel size of its file', () => {
+		assert.equal(HEADER_ART.src, '/guest/art/header.webp');
+		assert.deepEqual(webpSize(HEADER_ART.src), { width: HEADER_ART.width, height: HEADER_ART.height });
 	});
 });

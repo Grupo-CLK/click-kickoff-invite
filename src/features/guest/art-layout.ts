@@ -100,6 +100,9 @@ export function slotAttrs<S extends ArtScreenName>(screen: S, slot: keyof (typeo
 	return { class: `slot ${className}`.trim(), style: vars.join(';'), 'data-only': only };
 }
 
+/** The banner that heads the plain screens; the envelope fetches it ahead of time. */
+export const HEADER_ART = { src: '/guest/art/header.webp', width: 1000, height: 350 } as const;
+
 const CENTER: Point = [50, 50];
 
 const EDGES = ['top', 'bottom', 'left', 'right'] as const;

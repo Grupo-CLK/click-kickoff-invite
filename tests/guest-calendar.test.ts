@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
-import { EVENT } from '../src/features/event/event-details.ts';
+import { EVENT, EVENT_SCHEDULE } from '../src/features/event/event-details.ts';
 import { buildIcs, escapeIcsText, googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../src/features/event/calendar-links.ts';
 
 /** RFC 5545 unfolding: a CRLF followed by one space continues the previous line. */
@@ -57,5 +57,19 @@ describe('calendar links', () => {
 
 	it('escapes backslashes, semicolons, commas and line breaks in calendar text', () => {
 		assert.equal(escapeIcsText('Sala A; piso 2, ala norte\\sur\nEntrada B'), 'Sala A\\; piso 2\\, ala norte\\\\sur\\nEntrada B');
+	});
+
+	it('keeps the guest-facing event facts in step with the calendar schedule', () => {
+		const [year, month, day] = EVENT_SCHEDULE.date.split('-').map(Number);
+		const months = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+		const month3 = months[month! - 1]!.slice(0, 3);
+		const [hour, minute] = EVENT_SCHEDULE.startTime.split(':').map(Number);
+		const hour12 = `${hour! % 12 || 12}:${String(minute).padStart(2, '0')} ${hour! < 12 ? 'AM' : 'PM'}`;
+
+		assert.equal(EVENT.time24, EVENT_SCHEDULE.startTime);
+		assert.equal(EVENT.time12, hour12);
+		assert.equal(EVENT.dateLabel, `${day} DE ${months[month! - 1]} ${year}`);
+		assert.equal(EVENT.shortDate, `${day} ${month3}`);
+		assert.ok(EVENT_SCHEDULE.title.toLowerCase().includes(EVENT.title.toLowerCase()));
 	});
 });

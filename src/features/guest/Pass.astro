@@ -1,8 +1,9 @@
 ---
 import { googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../event/calendar-links.ts';
 import ArtScreen from './ArtScreen.astro';
-import { asSentences, passNameLabel, passNameWidthEm, slotAttrs } from './art-layout.ts';
+import { slotAttrs } from './art-layout.ts';
 import type { PartyMember } from './guest-repository.ts';
+import { asSentences, passNameLabel, passNameWidthEm } from './pass-name.ts';
 import { passQrSvg } from './pass-qr.ts';
 
 interface Props {

@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { fileLabel, guestName, nextHref, preload } = Astro.props;
-// The only place these timings live: the progress bar, the fade before leaving and the script read them from here.
+// The progress bar, the fade before leaving and the script read these timings from here. VideoStep.astro repeats LEAVE_MS and guest.css falls back to 180ms, so all three change together.
 const INTRO_MS = 4000;
 const LEAVE_MS = 180;
 ---

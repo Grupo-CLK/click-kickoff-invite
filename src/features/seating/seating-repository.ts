@@ -11,7 +11,12 @@ export type SeatingTable = {
 
 export type SeatingResult<Reason extends string> = { ok: true } | { ok: false; reason: Reason };
 
-/** People seated at a table: every attendee of every invitation assigned to it. */
+/**
+ * People seated at a table: every attendee of every invitation assigned to it.
+ * A seat is an attendee of an invitation assigned to the table; change this,
+ * `addCompanion` in guest-repository.ts and the `assignInvitationToTable`
+ * query together.
+ */
 const SEATS_TAKEN_SQL = `(SELECT COUNT(*) FROM attendees a JOIN invitations i ON i.id = a.invitation_id
 	WHERE i.seating_table_id = seating_tables.id)`;
 

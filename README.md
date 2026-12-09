@@ -1,46 +1,26 @@
-# Astro Starter Kit: Minimal
+# Click Kick Off 2027 invitations
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Personalized invitations for the Click Seguros Kick Off 2027. Each guest opens a private link, watches the teaser, answers the RSVP, adds companions and gets a QR pass for the door. Admins manage the guest list, seating and the audit log from a Spanish-language panel. It is an Astro site on Cloudflare Workers with a D1 database; guest and admin copy is in Spanish (es-MX), code and comments are in English.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Structure
 
-## 🚀 Project Structure
+Code is organized as vertical slices under `src/features/<slice>/`; `src/pages/` holds thin routes that only wire requests to the slices, `migrations/` the SQL schema, and `tests/` the `node --test` suite.
 
-Inside of your Astro project, you'll see the following folders and files:
+- Leaf slices import no other slice: `secrets` (tokens and hashing), `db` (D1 helpers), `routing` (private-path matching), `http` (session-cookie policy), `event` (event facts and calendar links), `media` (the ranged teaser video) and `schema` (the migration runner).
+- `audit` is also a leaf: the audit log and the statements that write it inside a D1 batch.
+- `invitations` and `seating` import only `audit` and `db`.
+- `guest` (the guest link flow), `guest-import` (CSV import) and `admin-auth` (admin sign-in) build on those slices.
+- `admin-panel` glues the repositories together for the admin pages.
+- A check-in slice for the door scanner comes next.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+## Commands
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| Command                     | Action                                              |
+| :-------------------------- | :-------------------------------------------------- |
+| `npm run dev`               | Starts the local dev server at `localhost:4321`     |
+| `npm run build`             | Builds the Worker to `./dist/`                      |
+| `npm test`                  | Runs the test suite against an in-memory D1         |
+| `npm run admin:password -- <username>` | Generates an admin password (see below) |
 
 ## Cloudflare Workers + D1
 

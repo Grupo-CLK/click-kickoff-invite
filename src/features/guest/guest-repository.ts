@@ -169,6 +169,10 @@ export function normalizeCompanionName(value: string): string | null {
  * attending, below its `max_companions`, and, when seated, its table must
  * still have a free seat. Two companions added at the same time cannot pass
  * either limit.
+ *
+ * The seat count here repeats `SEATS_TAKEN_SQL` in seating-repository.ts: a
+ * seat is an attendee of an invitation assigned to the table. Change both and
+ * the `assignInvitationToTable` query together.
  */
 export async function addCompanion(db: D1Database, invitationId: number, fullName: string): Promise<AddCompanionResult> {
 	const name = normalizeCompanionName(fullName);

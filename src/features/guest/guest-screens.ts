@@ -32,11 +32,15 @@ export type GuestScreenInput = {
 };
 
 /**
- * Which screen a guest sees. An attending guest always gets the pass, which
- * they show at the door and never spends an open, or the main menu and the
- * program it links to. Anyone else needs a view
- * session, which only opening the envelope starts; without one they see the
- * envelope while opens remain and the used-up screen afterwards.
+ * Which screen a guest sees, by the first rule that applies:
+ * - Attending: the menu or the program when asked for; the companions screen
+ *   when a view session exists and the invitation allows companions; else the
+ *   pass. An attending guest never spends an open.
+ * - No view session (only opening the envelope starts one): the envelope while
+ *   opens remain, else the used-up screen.
+ * - With a session: standby; declined (on the declined step); pending on the
+ *   intro step, then on the video step when a video is configured; otherwise
+ *   the convocatoria.
  */
 export function resolveGuestScreen(input: GuestScreenInput): GuestScreen {
 	const { status, step, hasSession } = input;

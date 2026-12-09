@@ -6,11 +6,11 @@ Personalized invitations for the Click Seguros Kick Off 2027. Each guest opens a
 
 Code is organized as vertical slices under `src/features/<slice>/`; `src/pages/` holds thin routes that only wire requests to the slices, `migrations/` the SQL schema, and `tests/` the `node --test` suite.
 
-- Leaf slices import no other slice: `secrets` (tokens and hashing), `db` (D1 helpers), `routing` (private-path matching), `http` (session-cookie policy), `event` (event facts and calendar links), `media` (the ranged teaser video) and `schema` (the migration runner).
+- Leaf slices import no other slice: `tokens` (secret tokens and their hashing), `db` (D1 helpers), `routing` (private-path matching), `http` (session-cookie policy), `event` (event facts and calendar links), `media` (the ranged teaser video) and `schema` (the migration runner).
 - `audit` is also a leaf: the audit log and the statements that write it inside a D1 batch.
 - `invitations` and `seating` import only `audit` and `db`.
 - `guest` (the guest link flow), `guest-import` (CSV import) and `admin-auth` (admin sign-in) build on those slices.
-- `check-in` (the door scanner: arrivals, spoken text, the page and its browser code) imports only `audit`, `db` and `secrets`; `admin-panel` imports it, never the other way round.
+- `check-in` (the door scanner: arrivals, spoken text, the page and its browser code) imports only `audit`, `db` and `tokens`; `admin-panel` imports it, never the other way round.
 - `admin-panel` glues the repositories together for the admin pages.
 
 ## Commands

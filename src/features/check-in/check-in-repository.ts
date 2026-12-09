@@ -1,6 +1,6 @@
 import { auditIfChangedStatement } from '../audit/audit-log.ts';
 import { changedRows, NOW_SQL } from '../db/d1.ts';
-import { isSecretToken } from '../secrets/secret-token.ts';
+import { isSecretToken } from '../tokens/secret-token.ts';
 import type {
 	CheckInResult,
 	CheckInSource,

@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { admitPerson, checkIn, undoCheckIn } from '../src/features/check-in/check-in-repository.ts';
 import { removeCompanion } from '../src/features/guest/guest-repository.ts';
 import { assignInvitationToTable, createSeatingTable } from '../src/features/seating/seating-repository.ts';
-import { generateSecretToken } from '../src/features/secrets/secret-token.ts';
+import { generateSecretToken } from '../src/features/tokens/secret-token.ts';
 import { auditActions, clearTables, createTestDb, seedInvitation, type TestDb } from './support/test-db.ts';
 
 const admin = 'admin@example.com';

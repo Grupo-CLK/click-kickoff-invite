@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createDedupe } from '../src/features/check-in/client/dedupe.ts';
-import { generateSecretToken, isSecretToken } from '../src/features/secrets/secret-token.ts';
+import { generateSecretToken, isSecretToken } from '../src/features/tokens/secret-token.ts';
 
 describe('scanner duplicate filter', () => {
 	function clock(start = 1_000_000) {

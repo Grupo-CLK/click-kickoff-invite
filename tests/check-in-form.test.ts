@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { handleCheckInForm } from '../src/features/admin-panel/check-in-form.ts';
 import type { ScanResponse } from '../src/features/check-in/check-in-types.ts';
-import { generateSecretToken } from '../src/features/secrets/secret-token.ts';
+import { generateSecretToken } from '../src/features/tokens/secret-token.ts';
 import { auditActions, clearTables, createTestDb, seedInvitation, type TestDb } from './support/test-db.ts';
 
 const admin = 'admin@example.com';

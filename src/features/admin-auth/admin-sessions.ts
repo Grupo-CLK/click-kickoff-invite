@@ -1,6 +1,6 @@
 import { auditIfChangedStatement, auditStatement } from '../audit/audit-log.ts';
 import { NOW_SQL } from '../db/d1.ts';
-import { generateSecretToken, hashSecretToken, isSecretToken } from '../secrets/secret-token.ts';
+import { generateSecretToken, hashSecretToken, isSecretToken } from '../tokens/secret-token.ts';
 import type { AdminAccounts } from './admin-accounts.ts';
 import { verifyPassword } from './passwords.ts';
 

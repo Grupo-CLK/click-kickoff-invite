@@ -5,7 +5,7 @@ import {
 	MAX_ENVELOPE_OPENS,
 	setInvitationStatus,
 } from '../invitations/invitation-repository.ts';
-import { generateSecretToken, hashSecretToken, isSecretToken } from '../secrets/secret-token.ts';
+import { generateSecretToken, hashSecretToken, isSecretToken } from '../tokens/secret-token.ts';
 
 export const GUEST_VIEW_HOURS = 24;
 export const COMPANION_NAME_MIN = 2;

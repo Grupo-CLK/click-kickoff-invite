@@ -48,8 +48,9 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 	return constantTimeEqual(await saltedDigest(salt, normalized), expected);
 }
 
+/** One form for every way of typing the same password: Unicode composition, outer spaces and case. */
 function normalizePassword(password: string): string {
-	return password.trim().toLowerCase();
+	return password.normalize('NFC').trim().toLowerCase();
 }
 
 async function saltedDigest(salt: Uint8Array, password: string): Promise<Uint8Array> {

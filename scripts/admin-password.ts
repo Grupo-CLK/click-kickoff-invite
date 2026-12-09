@@ -10,10 +10,11 @@ import { generatePassword, hashPassword } from '../src/features/admin-auth/passw
 
 const username = (process.argv[2] ?? '').trim().toLowerCase();
 const chosen = process.argv[3];
-if (!USERNAME_PATTERN.test(username) || (chosen !== undefined && chosen.trim() === '')) {
+// A password with spaces has to be quoted: several arguments would hash only its first word.
+if (!USERNAME_PATTERN.test(username) || (chosen !== undefined && chosen.trim() === '') || process.argv.length > 4) {
 	console.error('Usage: npm run admin:password -- <username> [password]');
 	console.error('The username uses lowercase letters, digits, ".", "_" or "-", up to 40 characters.');
-	console.error('Leave the password out to get a generated one; a password you give cannot be empty.');
+	console.error('Leave the password out to get a generated one; a password you give cannot be empty, and needs quotes if it has spaces.');
 	process.exit(1);
 }
 

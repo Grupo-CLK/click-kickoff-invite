@@ -55,7 +55,7 @@ Code is organized by feature under `src/features/` (vertical slices); pages unde
 
 Admins sign in at `/admin/login` with a username and password; nothing is configured in the Cloudflare dashboard.
 
-1. Run `npm run admin:password -- <username>` (lowercase letters, digits, `.`, `_` or `-`). It prints a new password once, and the line to add under `ADMINS` in `vars` in `wrangler.jsonc`. Give the password to that person privately. To use a password you chose, add it as a second argument: the script prints only the line with its hash.
+1. Run `npm run admin:password -- <username>` (lowercase letters, digits, `.`, `_` or `-`). It prints a new password once, and the line to add under `ADMINS` in `vars` in `wrangler.jsonc`. Give the password to that person privately. To use a password you chose, add it as a second argument (in quotes if it has spaces): the script prints only the line with its hash. Upper and lower case and outer spaces do not count in a password, and a password typed as an argument stays in the shell history.
 2. Merge to `main`; the deploy picks it up. To remove an admin, delete their line; to change a password, replace the line. Either way their open sessions stop working at once.
 
 - Only password hashes are in the repository. Because the repository is public, anyone can test guesses against a hash on their own computer. A generated password (100 random bits) cannot be found that way. `npm run admin:password -- <username> <password>` hashes a password you chose instead, and that one is only as safe as it is hard to guess: a name, a date or a common word is found at once, and with it the panel and the guest list.

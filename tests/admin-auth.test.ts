@@ -44,6 +44,15 @@ describe('admin passwords', () => {
 		assert.equal(await verifyPassword(generatePassword(), hash), false);
 	});
 
+	it('matches an accented password in either Unicode form, so the keyboard that typed it does not matter', async () => {
+		const composed = 'contrase\u00f1a segura';
+		const decomposed = 'contrasen\u0303a segura';
+
+		assert.notEqual(composed, decomposed);
+		assert.equal(await verifyPassword(decomposed, await hashPassword(composed)), true);
+		assert.equal(await verifyPassword(composed, await hashPassword(decomposed)), true);
+	});
+
 	it('never accepts an empty password, even against a hash made from one', async () => {
 		assert.equal(await verifyPassword('', await hashPassword('')), false);
 		assert.equal(await verifyPassword('   ', await hashPassword('   ')), false);
@@ -289,8 +298,8 @@ describe('admin:password script', () => {
 		assert.match(stdout, /public/);
 	});
 
-	it('refuses an invalid username or an empty chosen password with its usage and exit code 1', async () => {
-		for (const args of [['Bad Name'], ['carla', '   ']]) {
+	it('refuses an invalid username, an empty chosen password or a password split into several arguments, with its usage and exit code 1', async () => {
+		for (const args of [['Bad Name'], ['carla', '   '], ['carla', ''], ['carla', 'mi', 'clave']]) {
 			await assert.rejects(run(process.execPath, [script, ...args]), (error: { code?: number; stderr?: string }) => {
 				assert.equal(error.code, 1);
 				assert.match(error.stderr ?? '', /Usage: npm run admin:password -- <username> \[password\]/);

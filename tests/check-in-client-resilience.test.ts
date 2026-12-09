@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
-import { isScanResponse, postAction } from '../src/features/check-in/client/api.ts';
+import { FAILURES, isScanResponse, postAction, STALLED_AFTER, unconfirmedCard } from '../src/features/check-in/client/api.ts';
 import { startCamera } from '../src/features/check-in/client/camera.ts';
 import { withFallback } from '../src/features/check-in/client/decoder.ts';
 import { createFeedback } from '../src/features/check-in/client/feedback.ts';
@@ -63,6 +63,20 @@ describe('scanner reply validation', () => {
 		assert.equal((await postAction(new FormData())).failure, 'request');
 		stub('fetch', async () => { throw new TypeError('offline'); });
 		assert.equal((await postAction(new FormData())).failure, 'unconfirmed');
+	});
+});
+
+describe('unconfirmed answers in a row', () => {
+	it('asks for a rescan on a one-off failure and points to the printed list once the failures repeat', () => {
+		for (let inARow = 1; inARow < STALLED_AFTER; inARow++) assert.equal(unconfirmedCard(inARow), FAILURES.unconfirmed, String(inARow));
+		for (const inARow of [STALLED_AFTER, STALLED_AFTER + 4]) {
+			const card = unconfirmedCard(inARow);
+			assert.equal(card.title, 'Sin respuesta del servidor', String(inARow));
+			assert.equal(card.tone, 'bad');
+			assert.equal(card.speech, null);
+			assert.equal(card.canUndo, false);
+			assert.match(card.detail ?? '', /lista impresa/);
+		}
 	});
 });
 

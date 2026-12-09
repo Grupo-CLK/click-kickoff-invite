@@ -14,8 +14,9 @@ export type Decoder = (video: HTMLVideoElement) => Promise<string | null>;
 const MAX_NATIVE_FAILURES = 5;
 
 /**
- * Uses `primary` until it has thrown `limit` times in a row, then switches for
- * good to the decoder `loadFallback` builds. A failed read is a null read.
+ * Uses `primary` until it has thrown `limit` times in a row, then switches to
+ * the decoder `loadFallback` builds. If that decoder cannot be loaded, it goes
+ * back to `primary` and counts again. A failed read is a null read.
  */
 export function withFallback(primary: Decoder, loadFallback: () => Promise<Decoder>, limit: number): Decoder {
 	let failures = 0;

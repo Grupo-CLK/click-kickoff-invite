@@ -1,4 +1,4 @@
-import { FAILURES, postAction } from './api.ts';
+import { FAILURES, postAction, unconfirmedCard } from './api.ts';
 import { startCamera, stopCamera, type Camera, type CameraFailure } from './camera.ts';
 import { createDecoder, type Decoder } from './decoder.ts';
 import { createDedupe } from './dedupe.ts';
@@ -52,6 +52,8 @@ let wakeLock: WakeLockSentinelLike | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 // The pass behind the card on screen, so an undo can let that same pass in again.
 let shown: { code: string; attendeeId: number } | null = null;
+/** Unconfirmed answers since the server last answered. */
+let unconfirmedInARow = 0;
 let resumeOnShow = false;
 
 function setState(next: PageState): void {
@@ -89,7 +91,8 @@ async function send(form: FormData, code: string | null): Promise<void> {
 		if (failure === null && response.outcome === 'undone' && shown && response.person?.attendeeId === shown.attendeeId) {
 			dedupe.forgetWhenAway(shown.code, AWAY_MS);
 		}
-		showResponse(response, { loginLink: failure === 'session' });
+		unconfirmedInARow = failure === 'unconfirmed' ? unconfirmedInARow + 1 : 0;
+		showResponse(failure === 'unconfirmed' ? unconfirmedCard(unconfirmedInARow) : response, { loginLink: failure === 'session' });
 	} finally {
 		clearTimeout(checking);
 		sending = false;

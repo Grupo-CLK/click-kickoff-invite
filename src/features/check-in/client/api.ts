@@ -20,6 +20,20 @@ export const FAILURES: Record<ActionFailure, ScanResponse> = {
 	request: failureCard('Solicitud incompleta', 'Recarga la página e inténtalo de nuevo.', 'bad'),
 };
 
+/** Unconfirmed answers in a row after which the card stops asking for a rescan and sends staff to the printed list. */
+export const STALLED_AFTER = 3;
+
+const STALLED = failureCard(
+	'Sin respuesta del servidor',
+	'Van varios intentos sin respuesta. Revisa la conexión del teléfono; mientras vuelve, usa la lista impresa.',
+	'bad',
+);
+
+/** The card for an unconfirmed answer: a one-off asks for a rescan, a run of them points to the fallback. */
+export function unconfirmedCard(inARow: number): ScanResponse {
+	return inARow >= STALLED_AFTER ? STALLED : FAILURES.unconfirmed;
+}
+
 const TONES = ['ok', 'warn', 'bad', 'neutral'];
 
 /** True when a parsed JSON value has every field the result card reads. */

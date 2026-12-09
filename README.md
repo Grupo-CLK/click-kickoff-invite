@@ -79,9 +79,10 @@ Every admin page must set `export const prerender = false`; a prerendered admin 
 | «Esto no es un pase» (red) | Any other QR; nothing is sent to the database and nothing is spoken. |
 | «No se pudo confirmar» (amber) | The request failed or timed out; the write may have happened. Scan again: «Ya registrado hace unos segundos» means let them pass. |
 | «Tu sesión terminó» (red) | The admin session expired. Sign in from the link in another tab and scan again. |
+| «Sin respuesta del servidor» (red) | Three requests in a row got no answer. Check the phone's connection and use the printed list until it is back. |
 
 - Each person has their own QR; scanning the host does not register the companions. A companion without a pass is registered with the «Registrar» button next to their name in the group list.
-- **Undo a test scan** with «Deshacer llegada» on the card, or on the person's row in the invitation page (`/admin/invitations/<id>`), which also registers an arrival by hand. After an undo the same QR stays blocked while it is in view and for 5 seconds after, so move the camera away before scanning it again.
+- **Undo a test scan** with «Deshacer llegada» on the card, or on the person's row in the invitation page (`/admin/invitations/<id>`), which also registers an arrival by hand. After an undo the same QR stays blocked while it is in view and for about a second and a half after it leaves, so move the pass away before scanning it again.
 - «Buscar al invitado» under the card is a plain search on the guest list, for a pass that will not scan.
 - «Probar voz» speaks a sample and shows which voice the phone uses; «Voz» mutes the voice only (the tones stay, and the choice is remembered on that device).
 

@@ -142,7 +142,7 @@ export async function assignInvitationToTable(
 	return { ok: false, reason: 'over_capacity' };
 }
 
-export type UnassignResult = { ok: true } | { ok: false; reason: 'not_found' | 'not_seated' };
+export type UnassignResult = SeatingResult<'not_found' | 'not_seated'>;
 
 export async function unassignInvitation(db: D1Database, invitationId: number, actor: string): Promise<UnassignResult> {
 	const results = await db.batch([

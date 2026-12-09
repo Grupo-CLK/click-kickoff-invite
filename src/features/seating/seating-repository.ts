@@ -137,7 +137,9 @@ export async function assignInvitationToTable(
 	return { ok: false, reason: 'over_capacity' };
 }
 
-export async function unassignInvitation(db: D1Database, invitationId: number, actor: string): Promise<boolean> {
+export type UnassignResult = { ok: true } | { ok: false; reason: 'not_found' | 'not_seated' };
+
+export async function unassignInvitation(db: D1Database, invitationId: number, actor: string): Promise<UnassignResult> {
 	const results = await db.batch([
 		db.prepare(
 			`UPDATE invitations SET seating_table_id = NULL, updated_at = ${NOW_SQL}
@@ -150,7 +152,9 @@ export async function unassignInvitation(db: D1Database, invitationId: number, a
 			entityId: invitationId,
 		}),
 	]);
-	return changedRows(results, 0);
+	if (changedRows(results, 0)) return { ok: true };
+	const invitation = await db.prepare('SELECT 1 AS found FROM invitations WHERE id = ?').bind(invitationId).first<{ found: number }>();
+	return { ok: false, reason: invitation ? 'not_seated' : 'not_found' };
 }
 
 async function tableExists(db: D1Database, tableId: number): Promise<boolean> {

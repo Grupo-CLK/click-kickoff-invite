@@ -109,10 +109,18 @@ describe('seating', () => {
 		const party = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com' });
 		await assignInvitationToTable(t.db, party, table, admin);
 
-		assert.equal(await unassignInvitation(t.db, party, admin), true);
+		assert.deepEqual(await unassignInvitation(t.db, party, admin), { ok: true });
 
 		assert.equal(await seatOf(party), null);
 		assert.deepEqual(await auditActions(t.db), ['seating_table.created', 'invitation.seated', 'invitation.unseated']);
+	});
+
+	it('tells an unknown invitation from one that is not seated', async () => {
+		const party = await seedInvitation(t.db, { name: 'Ana', email: 'ana@example.com' });
+
+		assert.deepEqual(await unassignInvitation(t.db, party + 100, admin), { ok: false, reason: 'not_found' });
+		assert.deepEqual(await unassignInvitation(t.db, party, admin), { ok: false, reason: 'not_seated' });
+		assert.deepEqual(await auditActions(t.db), []);
 	});
 
 	it('refuses to shrink a table below the people already seated', async () => {

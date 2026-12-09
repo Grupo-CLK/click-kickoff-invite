@@ -26,6 +26,12 @@ const SEAT_FAILURES: Record<'not_found' | 'declined' | 'over_capacity', FormOutc
 	over_capacity: conflict('Esa mesa no tiene lugares libres para todo el grupo.'),
 };
 
+/** One outcome per unseating refusal; a new refusal reason fails type checking until it is mapped here. */
+const UNSEAT_FAILURES: Record<'not_found' | 'not_seated', FormOutcome<never>> = {
+	not_found: notFound(MISSING),
+	not_seated: conflict('El grupo no está sentado en ninguna mesa.'),
+};
+
 export async function handleInvitationForm(
 	db: D1Database,
 	invitationId: number,
@@ -54,9 +60,8 @@ export async function handleInvitationForm(
 			return result.ok ? { ok: true, done: 'seat' } : SEAT_FAILURES[result.reason];
 		}
 		case 'unseat': {
-			if (await unassignInvitation(db, invitationId, actor)) return { ok: true, done: 'unseat' };
-			const exists = await db.prepare('SELECT 1 AS found FROM invitations WHERE id = ?').bind(invitationId).first();
-			return exists ? conflict('El grupo no está sentado en ninguna mesa.') : notFound(MISSING);
+			const result = await unassignInvitation(db, invitationId, actor);
+			return result.ok ? { ok: true, done: 'unseat' } : UNSEAT_FAILURES[result.reason];
 		}
 		case 'reset_opens':
 			return (await resetEnvelopeOpens(db, invitationId, actor)) ? { ok: true, done: 'reset_opens' } : notFound(MISSING);

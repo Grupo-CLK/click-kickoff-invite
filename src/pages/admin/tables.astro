@@ -1,9 +1,9 @@
 ---
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../features/admin-panel/AdminLayout.astro';
-import { requireAdminUser } from '../../features/admin-panel/form-fields.ts';
+import { noticeFor, requireAdminUser } from '../../features/admin-panel/form-fields.ts';
 import { plural } from '../../features/admin-panel/format.ts';
-import { handleTablesForm, TABLES_NOTICES, type TablesIntent } from '../../features/admin-panel/tables-form.ts';
+import { handleTablesForm, TABLES_NOTICES } from '../../features/admin-panel/tables-form.ts';
 import { listInvitations } from '../../features/invitations/invitation-repository.ts';
 import { listSeatingTables } from '../../features/seating/seating-repository.ts';
 
@@ -19,7 +19,7 @@ if (Astro.request.method === 'POST') {
 
 const [tables, invitations] = await Promise.all([listSeatingTables(env.DB), listInvitations(env.DB)]);
 const done = Astro.url.searchParams.get('done');
-const notice = done && done in TABLES_NOTICES ? TABLES_NOTICES[done as TablesIntent] : null;
+const notice = noticeFor(TABLES_NOTICES, done);
 const totalSeats = tables.reduce((total, table) => total + table.capacity, 0);
 const seatsTaken = tables.reduce((total, table) => total + table.seatsTaken, 0);
 ---

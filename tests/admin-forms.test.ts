@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
+import { noticeFor } from '../src/features/admin-panel/form-fields.ts';
 import { handleImportForm, MAX_IMPORT_ROWS } from '../src/features/admin-panel/import-form.ts';
 import { handleInvitationForm } from '../src/features/admin-panel/invitation-form.ts';
 import { handleTablesForm } from '../src/features/admin-panel/tables-form.ts';
@@ -183,6 +184,22 @@ describe('admin forms', () => {
 				const outcome = await handleImportForm(t.db, form(fields), admin);
 				assert.equal(outcome.kind, 'invalid');
 			}
+		});
+	});
+
+	describe('noticeFor', () => {
+		const notices = { saved: 'Guardado.' };
+
+		it('returns the message of an own key', () => {
+			assert.equal(noticeFor(notices, 'saved'), 'Guardado.');
+		});
+
+		it('returns null for a missing, empty or unknown value', () => {
+			for (const done of [undefined, null, '', 'other']) assert.equal(noticeFor(notices, done), null);
+		});
+
+		it('ignores keys inherited from Object.prototype', () => {
+			for (const done of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.equal(noticeFor(notices, done), null);
 		});
 	});
 });

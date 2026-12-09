@@ -45,6 +45,14 @@ describe('spoken text', () => {
 		assert.equal(spokenName('Ana Maria Luisa Fernanda'), 'Ana Maria Luisa Fernanda');
 	});
 
+	it('never ends a long name on a particle and keeps a compound given name whole', () => {
+		assert.equal(spokenName('María del Carmen Rodríguez Hernández García'), 'María del Carmen');
+		assert.equal(spokenName('Ma. de los Ángeles Pérez López'), 'María de los Ángeles');
+		assert.equal(spokenName('MA. DE LOS ÁNGELES PÉREZ LÓPEZ'), 'María de los Ángeles');
+		assert.equal(spokenName('Santa María de Guadalupe Hernández Pérez Torres'), 'Santa María');
+		assert.equal(spokenName('Ana de la Luisa Fernanda Lopez Ruiz'), 'Ana de la Luisa');
+	});
+
 	it('strips markup and emoji from a name', () => {
 		assert.equal(spokenName('Ana <script> López 😀'), 'Ana script López');
 	});

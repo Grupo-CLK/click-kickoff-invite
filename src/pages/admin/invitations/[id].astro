@@ -85,9 +85,19 @@ const guestLink = invitation ? new URL(`/i/${invitation.token}`, Astro.url.origi
 			</p>
 			<ul class="party-list">
 				{invitation.attendees.map((attendee) => (
-					<li>
+					<li style="flex-wrap: wrap; align-items: center">
 						<span>{attendee.fullName}</span>
 						<span class="muted nowrap">{attendee.role === 'host' ? 'Invitado' : 'Acompañante'}</span>
+						<span class="small" style="flex-basis: 100%">{attendee.checkedInAt ? `Llegó ${formatDateTime(attendee.checkedInAt)}` : 'Aún no llega'}</span>
+						{!attendee.checkedInAt && invitation.status !== 'attending' ? (
+							<span class="help" style="flex-basis: 100%; margin: 0">Confirma la asistencia para registrar llegadas.</span>
+						) : (
+							<form method="post" style="flex-basis: 100%">
+								<input type="hidden" name="intent" value={attendee.checkedInAt ? 'undo_check_in' : 'check_in'} />
+								<input type="hidden" name="attendee_id" value={attendee.id} />
+								<button type="submit" class="btn">{attendee.checkedInAt ? 'Deshacer llegada' : 'Registrar llegada'}</button>
+							</form>
+						)}
 					</li>
 				))}
 			</ul>

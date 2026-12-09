@@ -90,6 +90,10 @@ describe('audit sentences', () => {
 		assert.equal(describeAuditRecord(record('seating_table.deleted')), 'Eliminó la mesa');
 		assert.equal(describeAuditRecord(record('attendee.added', { fullName: 'Luis' })), 'Agregó un acompañante: Luis');
 		assert.equal(describeAuditRecord(record('attendee.removed')), 'Quitó a un acompañante');
+		assert.equal(describeAuditRecord(record('attendee.checked_in', { fullName: 'Ana López' })), 'Registró la llegada de Ana López');
+		assert.equal(describeAuditRecord(record('attendee.checked_in')), 'Registró una llegada');
+		assert.equal(describeAuditRecord(record('attendee.check_in_undone', { fullName: 'Ana López' })), 'Deshizo la llegada de Ana López');
+		assert.equal(describeAuditRecord(record('attendee.check_in_undone')), 'Deshizo una llegada');
 	});
 
 	it('names the table when the caller knows it', () => {

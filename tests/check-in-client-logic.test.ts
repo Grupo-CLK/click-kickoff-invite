@@ -47,6 +47,31 @@ describe('scanner duplicate filter', () => {
 		assert.equal(dedupe.accept('A'), true);
 	});
 
+	it('forgets a text only once it has been out of view long enough', () => {
+		const c = clock();
+		const dedupe = createDedupe(5000, c.now);
+		dedupe.accept('A');
+		c.advance(300);
+		dedupe.forgetWhenAway('A', 1500);
+		c.advance(120);
+		assert.equal(dedupe.accept('A'), false, 'still in view right after the failure');
+		c.advance(1000);
+		assert.equal(dedupe.accept('A'), false, 'reads every second keep it in view');
+		c.advance(1000);
+		assert.equal(dedupe.accept('A'), false, 'two seconds since the first read, one since the last');
+		c.advance(1500);
+		assert.equal(dedupe.accept('A'), true, 'out of view for 1.5 s, so it is a new scan');
+		assert.equal(dedupe.accept('A'), false, 'and the normal window applies again');
+	});
+
+	it('lets a forgotten-when-away text through at once when it was never read again', () => {
+		const c = clock();
+		const dedupe = createDedupe(5000, c.now);
+		dedupe.forgetWhenAway('B', 1500);
+		c.advance(1600);
+		assert.equal(dedupe.accept('B'), true);
+	});
+
 	it('prunes entries older than the window', () => {
 		const c = clock();
 		const dedupe = createDedupe(5000, c.now);

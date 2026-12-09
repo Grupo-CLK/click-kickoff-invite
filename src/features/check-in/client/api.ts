@@ -10,7 +10,7 @@ function failureCard(title: string, detail: string, tone: ScanResponse['tone']):
 	return { outcome: 'malformed', tone, title, detail, notes: [], speech: null, canUndo: false, person: null, party: [], canRegisterParty: false };
 }
 
-const FAILURES: Record<ActionFailure, ScanResponse> = {
+export const FAILURES: Record<ActionFailure, ScanResponse> = {
 	unconfirmed: failureCard(
 		'No se pudo confirmar',
 		'Vuelve a escanear el código. Si dice «Ya registrado hace unos segundos», déjala pasar.',
@@ -19,6 +19,26 @@ const FAILURES: Record<ActionFailure, ScanResponse> = {
 	session: failureCard('Tu sesión terminó', 'Abre el inicio de sesión en otra pestaña, entra y vuelve a escanear.', 'bad'),
 	request: failureCard('Solicitud incompleta', 'Recarga la página e inténtalo de nuevo.', 'bad'),
 };
+
+const TONES = ['ok', 'warn', 'bad', 'neutral'];
+
+/** True when a parsed JSON value has every field the result card reads. */
+export function isScanResponse(value: unknown): value is ScanResponse {
+	if (typeof value !== 'object' || value === null) return false;
+	const reply = value as Record<string, unknown>;
+	return (
+		typeof reply.outcome === 'string' &&
+		typeof reply.tone === 'string' &&
+		TONES.includes(reply.tone) &&
+		typeof reply.title === 'string' &&
+		(reply.detail === null || typeof reply.detail === 'string') &&
+		Array.isArray(reply.notes) &&
+		Array.isArray(reply.party) &&
+		typeof reply.canUndo === 'boolean' &&
+		typeof reply.canRegisterParty === 'boolean' &&
+		(reply.person === null || (typeof reply.person === 'object' && reply.person !== undefined))
+	);
+}
 
 /** One POST with a timeout. After a timeout the write may have happened, so the copy never says it did not. */
 export async function postAction(form: FormData): Promise<ActionResult> {
@@ -29,7 +49,9 @@ export async function postAction(form: FormData): Promise<ActionResult> {
 		if (reply.status === 403) return { response: FAILURES.session, failure: 'session' };
 		if (reply.status === 400) return { response: FAILURES.request, failure: 'request' };
 		if (!reply.ok) return { response: FAILURES.unconfirmed, failure: 'unconfirmed' };
-		return { response: (await reply.json()) as ScanResponse, failure: null };
+		const body: unknown = await reply.json();
+		if (!isScanResponse(body)) return { response: FAILURES.unconfirmed, failure: 'unconfirmed' };
+		return { response: body, failure: null };
 	} catch {
 		return { response: FAILURES.unconfirmed, failure: 'unconfirmed' };
 	} finally {

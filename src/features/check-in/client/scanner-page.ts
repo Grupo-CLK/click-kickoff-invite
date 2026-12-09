@@ -1,4 +1,4 @@
-import { postAction } from './api.ts';
+import { FAILURES, postAction } from './api.ts';
 import { startCamera, stopCamera, type Camera, type CameraFailure } from './camera.ts';
 import { createDecoder, type Decoder } from './decoder.ts';
 import { createDedupe } from './dedupe.ts';
@@ -10,8 +10,11 @@ import type { ScanResponse } from '../check-in-types.ts';
 const SCAN_INTERVAL_MS = 120;
 const DEDUPE_WINDOW_MS = 5000;
 const CHECKING_DELAY_MS = 300;
+// After a failed request or an undo, the same pass is ignored until it has been out of view this long.
+const AWAY_MS = 1500;
 const MAX_CODE_LENGTH = 64;
 const TEST_SPEECH = 'Te damos la bienvenida al Kick Off 2027, María Fernanda López. Tu mesa es la Mesa 4.';
+const VOICE_OFF = 'Activa el sonido para probar la voz.';
 const NO_SPANISH_VOICE = 'Este teléfono no tiene voz en español. Se usará la voz predeterminada.';
 
 type PageState = 'idle' | 'requesting' | 'scanning' | CameraFailure | 'broken';
@@ -47,6 +50,9 @@ let decoding = false;
 let torchOn = false;
 let wakeLock: WakeLockSentinelLike | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+// The pass behind the card on screen, so an undo can let that same pass in again.
+let shown: { code: string; attendeeId: number } | null = null;
+let resumeOnShow = false;
 
 function setState(next: PageState): void {
 	state = next;
@@ -75,7 +81,12 @@ async function send(form: FormData, code: string | null): Promise<void> {
 	try {
 		const { response, failure } = await postAction(form);
 		clearTimeout(checking);
-		if (failure !== null && code !== null) dedupe.forget(code);
+		// A pass still in front of the camera must not be sent again in a loop; a rescan works once it was pulled away.
+		if (failure !== null && code !== null) dedupe.forgetWhenAway(code, AWAY_MS);
+		if (failure === null && code !== null && response.person) shown = { code, attendeeId: response.person.attendeeId };
+		if (failure === null && response.outcome === 'undone' && shown && response.person?.attendeeId === shown.attendeeId) {
+			dedupe.forgetWhenAway(shown.code, AWAY_MS);
+		}
 		showResponse(response, { loginLink: failure === 'session' });
 	} finally {
 		clearTimeout(checking);
@@ -108,22 +119,35 @@ function actionForm(action: CardAction): FormData {
 
 view.onAction((action) => {
 	if (sending) return;
-	// An undone pass stays in the filter: the pass is usually still in view, and forgetting it would register it again at once.
 	void send(actionForm(action), null);
 });
 
+/** Shows the "could not confirm" card without ever throwing. */
+function showUnconfirmed(): void {
+	try {
+		showResponse(FAILURES.unconfirmed, { loginLink: false });
+	} catch {
+		// Nothing more can be shown; the loop must still go on.
+	}
+}
+
 async function tick(): Promise<void> {
 	timer = undefined;
-	if (state === 'scanning' && decoder && !document.hidden && !sending && video.readyState >= 2) {
-		decoding = true;
-		try {
-			const text = (await decoder(video))?.trim();
+	let text: string | undefined;
+	try {
+		if (state === 'scanning' && decoder && !document.hidden && !sending && video.readyState >= 2) {
+			decoding = true;
+			text = (await decoder(video))?.trim();
 			if (text && !sending && dedupe.accept(text)) await send(scanForm(text), text);
-		} finally {
-			decoding = false;
 		}
+	} catch {
+		// Whatever failed, the scanner keeps scanning and the staff are told to scan again.
+		if (text) dedupe.forgetWhenAway(text, AWAY_MS);
+		showUnconfirmed();
+	} finally {
+		decoding = false;
+		if (state === 'scanning') timer = setTimeout(() => void tick(), SCAN_INTERVAL_MS);
 	}
-	if (state === 'scanning') timer = setTimeout(() => void tick(), SCAN_INTERVAL_MS);
 }
 
 async function start(): Promise<void> {
@@ -134,6 +158,15 @@ async function start(): Promise<void> {
 		return;
 	}
 	camera = opened.camera;
+	camera.onEnded(() => {
+		// The track died (another app took the camera, or the phone slept): ask for a new one with the Retry button.
+		if (state !== 'scanning' || camera !== opened.camera) return;
+		clearTimeout(timer);
+		timer = undefined;
+		stopCamera(opened.camera, video);
+		camera = null;
+		setState('busy');
+	});
 	torchButton.hidden = !camera.hasTorch;
 	try {
 		decoder ??= await createDecoder();
@@ -173,6 +206,10 @@ testButton.addEventListener('click', () => {
 	voice.unlock();
 	feedback.unlock();
 	const chosen = voice.chosen();
+	if (voice.isMuted()) {
+		voiceInfo.textContent = VOICE_OFF;
+		return;
+	}
 	voiceInfo.textContent = !voice.available() || !chosen ? NO_SPANISH_VOICE : `Voz: ${chosen.name} (${chosen.lang})`;
 	voice.speak(TEST_SPEECH);
 	feedback.play('ok');
@@ -184,9 +221,48 @@ torchButton.addEventListener('click', () => {
 	void camera?.setTorch(torchOn);
 });
 
+/** After a lock or an app switch: a dead or paused camera is restarted, and the tones are woken up. */
+async function recover(): Promise<void> {
+	if (state !== 'scanning' || !camera) return;
+	void requestWakeLock();
+	feedback.resume();
+	if (camera.isLive() && !video.paused) return;
+	if (camera.isLive()) {
+		try {
+			await video.play();
+			return;
+		} catch {
+			// Fall through to a fresh camera.
+		}
+	}
+	clearTimeout(timer);
+	timer = undefined;
+	stopCamera(camera, video);
+	camera = null;
+	await start();
+}
+
 document.addEventListener('visibilitychange', () => {
-	if (!document.hidden && state === 'scanning') void requestWakeLock();
+	if (!document.hidden) void recover();
 });
+
+window.addEventListener('pagehide', () => {
+	resumeOnShow = state === 'scanning';
+	clearTimeout(timer);
+	timer = undefined;
+	if (camera) stopCamera(camera, video);
+	camera = null;
+	if (resumeOnShow) setState('idle');
+});
+
+window.addEventListener('pageshow', () => {
+	// Back/forward cache restore: the page comes back with its camera stopped.
+	if (resumeOnShow && state === 'idle') void start();
+	resumeOnShow = false;
+});
+
+// Last resort: an error nobody caught must not leave a live-looking scanner that says nothing.
+window.addEventListener('unhandledrejection', () => showUnconfirmed());
 
 renderMute();
 setState('idle');

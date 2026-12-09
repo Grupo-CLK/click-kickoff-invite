@@ -14,6 +14,8 @@ const ATTACK_SECONDS = 0.01;
 export type Feedback = {
 	/** Creates or resumes the audio context; call it inside the start tap. */
 	unlock(): void;
+	/** Resumes a context the system suspended or interrupted (a lock, a call); call it when the page is visible again. */
+	resume(): void;
 	play(tone: ScanTone): void;
 };
 
@@ -35,18 +37,29 @@ export function createFeedback(): Feedback {
 		return start + seconds;
 	}
 
+	// Safari reports 'interrupted' after a lock or a call, which is not 'suspended'.
+	function resume(): void {
+		try {
+			if (context && (context.state as string) !== 'running') void context.resume().catch(() => {});
+		} catch {
+			// The tones stay silent; the card is the primary signal.
+		}
+	}
+
 	return {
 		unlock() {
 			try {
 				context ??= new AudioContext();
-				if (context.state === 'suspended') void context.resume();
+				resume();
 			} catch {
 				context = null;
 			}
 		},
+		resume,
 		play(tone) {
 			try {
 				if (context) {
+					resume();
 					let at = context.currentTime;
 					for (const part of TONES[tone]) at = beep(context, at, part) + (part.after ?? 0) / 1000;
 				}

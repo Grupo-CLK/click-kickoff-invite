@@ -4,34 +4,35 @@ import { isAdminRequest } from '../src/features/admin-auth/admin-guard.ts';
 import { isGuestRequest } from '../src/features/guest/guest-routes.ts';
 import { isPathUnder } from '../src/features/routing/path-area.ts';
 
-const INPUTS: [pathname: string, routePattern: string][] = [
-	['/admin', '/admin'],
-	['/admin/tables', '/404'],
-	['/%61dmin', '/404'],
-	['/%2e%2e/admin', '/404'],
-	['/ADMIN/', '/404'],
-	['//admin', '/404'],
-	['/x', '/admin/invitations/[id]'],
-	['/x', '/ADMIN'],
-	['/%E0%A4%A', '/404'],
-	['/administrator', '/administrator'],
-	['/administracion', '/404'],
-	['/i', '/i'],
-	['/i/abc', '/i/[token]'],
-	['/I/abc', '/404'],
-	['/%69/abc', '/404'],
-	['//i/abc', '/404'],
-	['/index', '/index'],
-	['/invoice', '/invoice'],
-	['/', '/'],
-	['/api/health', '/api/health'],
+// Each row: the request path, the matched route, and what each guard must answer.
+const CASES: [pathname: string, routePattern: string, admin: boolean, guest: boolean][] = [
+	['/admin', '/admin', true, false],
+	['/admin/tables', '/404', true, false],
+	['/%61dmin', '/404', true, false],
+	['/%2e%2e/admin', '/404', false, false],
+	['/ADMIN/', '/404', true, false],
+	['//admin', '/404', true, false],
+	['/x', '/admin/invitations/[id]', true, false],
+	['/x', '/ADMIN', true, false],
+	['/%E0%A4%A', '/404', true, true],
+	['/administrator', '/administrator', false, false],
+	['/administracion', '/404', false, false],
+	['/i', '/i', false, true],
+	['/i/abc', '/i/[token]', false, true],
+	['/I/abc', '/404', false, true],
+	['/%69/abc', '/404', false, true],
+	['//i/abc', '/404', false, true],
+	['/index', '/index', false, false],
+	['/invoice', '/invoice', false, false],
+	['/', '/', false, false],
+	['/api/health', '/api/health', false, false],
 ];
 
 describe('path area', () => {
-	it('the admin and guest guards are the shared matcher with their prefix', () => {
-		for (const [pathname, routePattern] of INPUTS) {
-			assert.equal(isAdminRequest(pathname, routePattern), isPathUnder('/admin', pathname, routePattern), `${pathname} ${routePattern}`);
-			assert.equal(isGuestRequest(pathname, routePattern), isPathUnder('/i', pathname, routePattern), `${pathname} ${routePattern}`);
+	it('the admin guard covers /admin and the guest guard covers /i, each through the shared matcher', () => {
+		for (const [pathname, routePattern, admin, guest] of CASES) {
+			assert.equal(isAdminRequest(pathname, routePattern), admin, `admin ${pathname} ${routePattern}`);
+			assert.equal(isGuestRequest(pathname, routePattern), guest, `guest ${pathname} ${routePattern}`);
 		}
 	});
 

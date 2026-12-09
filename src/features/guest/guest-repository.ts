@@ -19,7 +19,6 @@ export type GuestInvitation = {
 	status: InvitationStatus;
 	openCount: number;
 	maxCompanions: number;
-	seatingTableId: number | null;
 };
 
 export type PartyMember = { id: number; role: 'host' | 'companion'; fullName: string; qrCode: string };
@@ -34,7 +33,7 @@ export async function findInvitationByToken(db: D1Database, token: string | unde
 	if (!isSecretToken(token)) return null;
 	const row = await db
 		.prepare(
-			`SELECT id, token, guest_name, status, open_count, max_companions, seating_table_id
+			`SELECT id, token, guest_name, status, open_count, max_companions
 			 FROM invitations WHERE token = ?`,
 		)
 		.bind(token)
@@ -45,7 +44,6 @@ export async function findInvitationByToken(db: D1Database, token: string | unde
 			status: InvitationStatus;
 			open_count: number;
 			max_companions: number;
-			seating_table_id: number | null;
 		}>();
 	if (!row) return null;
 	return {
@@ -55,7 +53,6 @@ export async function findInvitationByToken(db: D1Database, token: string | unde
 		status: row.status,
 		openCount: row.open_count,
 		maxCompanions: row.max_companions,
-		seatingTableId: row.seating_table_id,
 	};
 }
 

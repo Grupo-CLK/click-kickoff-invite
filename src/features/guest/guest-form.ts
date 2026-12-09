@@ -1,5 +1,15 @@
-import { COMPANION_NAME_MAX, COMPANION_NAME_MIN, type GuestInvitation, parseAttendeeId } from './guest-repository.ts';
-import { addCompanion, endViewSession, hasValidViewSession, openEnvelope, removeCompanion, respondToInvitation } from './guest-repository.ts';
+import {
+	addCompanion,
+	COMPANION_NAME_MAX,
+	COMPANION_NAME_MIN,
+	endViewSession,
+	type GuestInvitation,
+	hasValidViewSession,
+	openEnvelope,
+	parseAttendeeId,
+	removeCompanion,
+	respondToInvitation,
+} from './guest-repository.ts';
 import type { GuestStep } from './guest-screens.ts';
 
 export type GuestFormOutcome =

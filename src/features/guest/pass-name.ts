@@ -32,3 +32,25 @@ export function passNameWidthEm(label: string): number {
 	for (const char of label) total += LATO_BLACK_EM[char] ?? (/\d/.test(char) ? LATO_BLACK_DIGIT_EM : LATO_BLACK_DEFAULT_EM);
 	return Math.max(total, 1);
 }
+
+/**
+ * The visible text of each party tab, in the order given. A first name that is
+ * unique in the party stands alone; members who share one get the initial of
+ * their next name ("Carlos M."), and if even that collides the full name is
+ * used, so two tabs never read the same.
+ */
+export function partyTabLabels(fullNames: string[]): string[] {
+	const key = (text: string) => text.toLocaleLowerCase('es-MX');
+	const parts = fullNames.map((fullName) => fullName.split(/\s+/).filter((part) => part !== ''));
+	const first = parts.map((words) => words[0] ?? '');
+	const count = (labels: string[], label: string) => labels.filter((other) => key(other) === key(label)).length;
+	const withInitial = parts.map((words, index) => {
+		if (count(first, first[index]!) < 2 || words.length < 2) return first[index]!;
+		return `${first[index]} ${[...words[1]!][0]}.`;
+	});
+	return parts.map((words, index) => {
+		if (count(first, first[index]!) < 2) return first[index]!;
+		if (count(withInitial, withInitial[index]!) < 2) return withInitial[index]!;
+		return words.join(' ');
+	});
+}

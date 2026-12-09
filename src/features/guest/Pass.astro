@@ -3,7 +3,7 @@ import { googleCalendarUrl, ICS_PATH, outlookCalendarUrl } from '../event/calend
 import ArtScreen from './ArtScreen.astro';
 import { slotAttrs } from './art-layout.ts';
 import type { PartyMember } from './guest-repository.ts';
-import { asSentences, passNameLabel, passNameWidthEm } from './pass-name.ts';
+import { asSentences, partyTabLabels, passNameLabel, passNameWidthEm } from './pass-name.ts';
 import { passQrSvg } from './pass-qr.ts';
 
 interface Props {
@@ -25,6 +25,7 @@ const { guestToken, party, current, shortDate, time12, dressCodeLabel, address, 
 	Astro.props;
 const label = passNameLabel(current.fullName);
 const home = `/i/${guestToken}`;
+const tabLabels = partyTabLabels(party.map((member) => member.fullName));
 ---
 
 <ArtScreen screen="pase">
@@ -56,13 +57,14 @@ const home = `/i/${guestToken}`;
 		{party.length > 1 && (
 			<nav class="pass-tabs" aria-label="Invitaciones de tu grupo">
 				<ul>
-					{party.map((member) => (
+					{party.map((member, index) => (
 						<li>
 							<a
 								href={member.id === party[0]?.id ? home : `${home}?pass=${member.id}`}
 								aria-current={member.id === current.id ? 'page' : undefined}
+								aria-label={member.fullName}
 							>
-								{member.fullName.split(' ')[0]}
+								{tabLabels[index]}
 							</a>
 						</li>
 					))}

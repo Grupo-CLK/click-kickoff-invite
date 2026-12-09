@@ -25,6 +25,7 @@ import { sessionCookie } from '../../features/http/session-cookie.ts';
 import { GUEST_VIDEO } from '../../features/media/teaser.ts';
 
 export const prerender = false;
+// src/middleware.ts sets Cache-Control: no-store and the other private headers on every /i response, so the page does not.
 
 const invitation = await findInvitationByToken(env.DB, Astro.params.token);
 // One cookie per invitation, so another link opened in this browser does not end this session.

@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
+import type { InvitationStatus } from '../../src/features/invitations/invitation-repository.ts';
 import { generateSecretToken } from '../../src/features/secrets/secret-token.ts';
 import { applyMigrations, type Migration } from '../../src/features/schema/apply-migrations.ts';
 
@@ -51,7 +52,7 @@ type SeedInvitation = {
 	name: string;
 	email: string;
 	companions?: number;
-	status?: 'pending' | 'attending' | 'declined' | 'standby';
+	status?: InvitationStatus;
 	maxCompanions?: number;
 	openCount?: number;
 };

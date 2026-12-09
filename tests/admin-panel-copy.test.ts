@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { auditSubject, describeActor, describeAuditRecord } from '../src/features/admin-panel/audit-sentence.ts';
-import { formatDateTime, plural, STATUS_LABELS } from '../src/features/admin-panel/format.ts';
+import { formatDateTime, formatTime, plural, STATUS_LABELS } from '../src/features/admin-panel/format.ts';
 import { filterInvitations, parseListFilter, summarizeInvitations } from '../src/features/admin-panel/invitation-list.ts';
 import type { AuditRecord } from '../src/features/audit/audit-log.ts';
 import type { InvitationStatus, InvitationSummary } from '../src/features/invitations/invitation-repository.ts';
@@ -25,6 +25,11 @@ describe('Spanish status labels and dates', () => {
 	it('formats Mexico City time in Spanish and shows a dash when empty', () => {
 		assert.match(formatDateTime('2026-12-08T16:30:00.000Z'), /^8 dic 2026,? 10:30/);
 		assert.equal(formatDateTime(null), '—');
+	});
+
+	it('formats the Mexico City clock time without the date', () => {
+		assert.match(formatTime('2026-12-08T16:30:00.000Z'), /^10:30/);
+		assert.match(formatTime('2026-12-08T04:05:00.000Z'), /^10:05/);
 	});
 
 	it('chooses the singular or plural noun by count', () => {

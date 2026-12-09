@@ -25,15 +25,6 @@ export type GuestInvitation = {
 
 export type PartyMember = { id: number; role: 'host' | 'companion'; fullName: string; qrCode: string };
 
-/**
- * Name of the cookie that holds the view session of one invitation. It carries
- * the invitation id so two links opened in the same browser keep separate
- * sessions instead of overwriting each other's.
- */
-export function guestViewCookieName(invitationId: number): string {
-	return `__Host-guest_view_${invitationId}`;
-}
-
 /** An attendee id taken from a request: a plain positive number of at most nine digits, or null. */
 export function parseAttendeeId(value: string | null | undefined): number | null {
 	const text = (value ?? '').trim();

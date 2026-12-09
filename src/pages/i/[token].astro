@@ -14,24 +14,25 @@ import { handleGuestForm, readGuestForm, stepQuery } from '../../features/guest/
 import {
 	findInvitationByToken,
 	GUEST_VIEW_HOURS,
-	guestViewCookieName,
 	hasValidViewSession,
 	listParty,
 	parseAttendeeId,
 } from '../../features/guest/guest-repository.ts';
+import { guestViewCookieName } from '../../features/guest/guest-session-cookie.ts';
 import { isGuestStep, resolveGuestScreen } from '../../features/guest/guest-screens.ts';
 import { MAX_ENVELOPE_OPENS } from '../../features/invitations/invitation-repository.ts';
+import { sessionCookie } from '../../features/http/session-cookie.ts';
 import { GUEST_VIDEO } from '../../features/media/teaser.ts';
 
 export const prerender = false;
 
 const invitation = await findInvitationByToken(env.DB, Astro.params.token);
 // One cookie per invitation, so another link opened in this browser does not end this session.
-const sessionCookie = invitation ? guestViewCookieName(invitation.id) : null;
-const sessionToken = sessionCookie ? Astro.cookies.get(sessionCookie)?.value : undefined;
+const cookieName = invitation ? guestViewCookieName(invitation.id) : null;
+const sessionToken = cookieName ? Astro.cookies.get(cookieName)?.value : undefined;
 
 let error: string | null = null;
-if (invitation && sessionCookie && Astro.request.method === 'POST') {
+if (invitation && cookieName && Astro.request.method === 'POST') {
 	const outcome = await handleGuestForm(
 		env.DB,
 		invitation,
@@ -42,16 +43,10 @@ if (invitation && sessionCookie && Astro.request.method === 'POST') {
 	if (outcome.ok) {
 		if (outcome.clearSession) {
 			// Same attributes as when it was set: the __Host- prefix makes browsers refuse a cookie line without Secure.
-			Astro.cookies.set(sessionCookie, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
+			Astro.cookies.set(cookieName, '', sessionCookie(0));
 		}
 		if (outcome.sessionToken) {
-			Astro.cookies.set(sessionCookie, outcome.sessionToken, {
-				httpOnly: true,
-				secure: true,
-				sameSite: 'lax',
-				path: '/',
-				maxAge: GUEST_VIEW_HOURS * 60 * 60,
-			});
+			Astro.cookies.set(cookieName, outcome.sessionToken, sessionCookie(GUEST_VIEW_HOURS * 60 * 60));
 		}
 		return Astro.redirect(`/i/${invitation.token}${stepQuery(outcome.step)}`, 303);
 	}
@@ -81,7 +76,6 @@ const afterIntro = GUEST_VIDEO === null ? home : `${home}?step=video`;
 const menuHref = `${home}?step=menu`;
 
 if (!invitation) Astro.response.status = 404;
-if (invitation) Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <GuestLayout title={`${EVENT.title} · ${EVENT.officialNotice}`}>

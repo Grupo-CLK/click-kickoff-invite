@@ -1,4 +1,5 @@
-import { auditIfChangedStatement, changedRows, NOW_SQL } from '../audit/audit-log.ts';
+import { auditIfChangedStatement } from '../audit/audit-log.ts';
+import { changedRows, NOW_SQL } from '../db/d1.ts';
 
 export const INVITATION_STATUSES = ['pending', 'attending', 'declined', 'standby'] as const;
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];

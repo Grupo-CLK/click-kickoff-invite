@@ -1,4 +1,5 @@
-import { auditIfChangedStatement, auditStatement, NOW_SQL } from '../audit/audit-log.ts';
+import { auditIfChangedStatement, auditStatement } from '../audit/audit-log.ts';
+import { NOW_SQL } from '../db/d1.ts';
 import { generateSecretToken } from '../invitations/tokens.ts';
 import type { AdminAccounts } from './admin-accounts.ts';
 import { encodeBase64url, verifyPassword } from './passwords.ts';

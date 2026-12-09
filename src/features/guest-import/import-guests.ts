@@ -1,4 +1,5 @@
-import { auditIfInsertedStatement, changedRows } from '../audit/audit-log.ts';
+import { auditIfInsertedStatement } from '../audit/audit-log.ts';
+import { changedRows } from '../db/d1.ts';
 import { generateSecretToken } from '../invitations/tokens.ts';
 import type { GuestRow } from './parse-guest-csv.ts';
 

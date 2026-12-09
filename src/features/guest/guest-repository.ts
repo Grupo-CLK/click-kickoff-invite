@@ -1,4 +1,5 @@
-import { auditIfChangedStatement, auditIfInsertedStatement, changedRows, NOW_SQL } from '../audit/audit-log.ts';
+import { auditIfChangedStatement, auditIfInsertedStatement } from '../audit/audit-log.ts';
+import { changedRows, NOW_SQL } from '../db/d1.ts';
 import { encodeBase64url } from '../admin-auth/passwords.ts';
 import {
 	type InvitationStatus,

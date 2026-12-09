@@ -1,6 +1,6 @@
 import { auditIfInsertedStatement } from '../audit/audit-log.ts';
 import { changedRows } from '../db/d1.ts';
-import { generateSecretToken } from '../invitations/tokens.ts';
+import { generateSecretToken } from '../secrets/secret-token.ts';
 import type { GuestRow } from './parse-guest-csv.ts';
 
 export type ImportReport = { created: GuestRow[]; skippedExisting: GuestRow[] };

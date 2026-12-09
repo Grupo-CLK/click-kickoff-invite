@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { encode } from 'uqr';
-import { generateSecretToken } from '../src/features/invitations/tokens.ts';
+import { generateSecretToken } from '../src/features/secrets/secret-token.ts';
 import { QR_QUIET_ZONE_MODULES, passQrSvg } from '../src/features/guest/pass-qr.ts';
 
 describe('pass QR code', () => {

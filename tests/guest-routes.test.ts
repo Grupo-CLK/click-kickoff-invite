@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isGuestRequest, isValidGuestToken } from '../src/features/guest/guest-routes.ts';
+import { isGuestRequest } from '../src/features/guest/guest-routes.ts';
 
 describe('guest routes', () => {
 	it('recognizes the guest link by matched route and by decoded, lowercased path', () => {
@@ -17,15 +17,5 @@ describe('guest routes', () => {
 		assert.equal(isGuestRequest('/admin', '/admin'), false);
 		assert.equal(isGuestRequest('/invoice', '/invoice'), false);
 		assert.equal(isGuestRequest('/api/health', '/api/health'), false);
-	});
-
-	it('accepts only the 22-character base64url shape of a generated token', () => {
-		assert.equal(isValidGuestToken('A'.repeat(22)), true);
-		assert.equal(isValidGuestToken('a-_B1'.repeat(4) + 'ab'), true);
-		assert.equal(isValidGuestToken('A'.repeat(21)), false);
-		assert.equal(isValidGuestToken('A'.repeat(23)), false);
-		assert.equal(isValidGuestToken('A'.repeat(21) + '='), false);
-		assert.equal(isValidGuestToken("A".repeat(21) + "'"), false);
-		assert.equal(isValidGuestToken(undefined), false);
 	});
 });

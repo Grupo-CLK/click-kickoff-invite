@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
-import { generateSecretToken } from '../../src/features/invitations/tokens.ts';
+import { generateSecretToken } from '../../src/features/secrets/secret-token.ts';
 import { applyMigrations, type Migration } from '../../src/features/schema/apply-migrations.ts';
 
 const repoRoot = new URL('../../', import.meta.url);
